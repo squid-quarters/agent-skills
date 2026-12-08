@@ -1,0 +1,606 @@
+<!doctype html>
+<!-- Template notice. Preserve when adapting this file.
+MIT License
+
+Copyright (c) 2026 Dois Koh
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- The title is a short name for the browser tab, two to four words. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; base-uri 'none'; form-action 'none'">
+<title>Readout Template</title>
+<style>
+/* ---------------------------------------------------------------------------
+   Keep the house palette, type and controls. Compose each slide from the
+   blocks below and in references/layout.md.
+   Every sample <section> below carries data-sample: write your own sections
+   without it. The render check fails while any data-sample remains.
+   --------------------------------------------------------------------------- */
+:root {
+  --accent: #3b2bff;
+
+  color-scheme: light dark;
+  --paper: light-dark(#fbf7f0, #110f1f);
+  --paper-2: light-dark(#f2ebdf, #1a1830);
+  --card: light-dark(#ffffff, #1c1a33);
+  --ink: light-dark(#17142c, #f4efe6);
+  --ink-2: light-dark(#4a4662, #b8b3cc);
+  --line: light-dark(rgba(23,20,44,.16), rgba(244,239,230,.16));
+  --accent-ink: #ffffff;
+  --accent-text: light-dark(var(--accent), oklch(from var(--accent) .82 .13 h));
+  --accent-soft: color-mix(in oklab, var(--accent) 14%, var(--paper));
+  --coral: light-dark(#ff5a36, #ff7a5c);
+  --coral-text: light-dark(#b93414, #ff9478);
+  --coral-soft: light-dark(#ffe3da, #3a1d18);
+  --pop: #c8f43a;
+  --pop-ink: #17142c;
+  --good: light-dark(#1d7a45, #5fd08f);
+  --good-soft: light-dark(#dcf3e4, #173325);
+  --bad: light-dark(#b3261e, #ff8a80);
+  --shadow: 0 10px 30px -12px light-dark(rgba(23,20,44,.25), rgba(0,0,0,.6));
+  --display: system-ui, sans-serif;
+  --body: system-ui, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; scrollbar-color: var(--accent-text) var(--paper-2); }
+body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--body); font-size: 1.0625rem; line-height: 1.55; overflow-wrap: break-word; -webkit-font-smoothing: antialiased; }
+::selection { background: var(--pop); color: var(--pop-ink); }
+a { color: inherit; text-underline-offset: .2em; text-decoration-thickness: 1px; }
+a:focus-visible, button:focus-visible, .copy-value:focus-visible, .choose:has(:focus-visible), .reply:focus-visible { outline: 3px solid var(--coral); outline-offset: 3px; border-radius: 4px; }
+code { font-family: var(--mono); font-size: .9em; overflow-wrap: anywhere; }
+h1 code, h2 code, h3 code, .big code { font: inherit; }
+.num { font-variant-numeric: tabular-nums; }
+
+/* slides. --bg is the slide's own background: a diagram's label masks take it. */
+.slide { --bg: var(--paper); min-height: 100svh; padding: 4.25rem 16px 3rem; padding-block: clamp(4.25rem, 7vw, 6rem) clamp(3rem, 7vw, 6rem); display: flex; align-items: center; border-bottom: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+.wrap { width: 100%; max-width: 1120px; margin: 0 auto; }
+/* Headlines are sentences, so they are set to be read, not shouted: a plain
+   sentence of about twenty words fits in three lines at 1280 px. */
+h1, h2, h3 { font-family: var(--display); margin: 0; text-wrap: balance; }
+h1 { font-size: clamp(2rem, 4.2vw, 3.35rem); font-weight: 800; letter-spacing: -0.03em; line-height: 1.08; max-width: 30ch; }
+h2 { font-size: clamp(1.45rem, 2.7vw, 2.1rem); font-weight: 700; letter-spacing: -0.02em; line-height: 1.16; margin-bottom: 1.1rem; max-width: 40ch; }
+h3 { font-size: 1.3rem; letter-spacing: -0.015em; font-weight: 700; line-height: 1.15; }
+p { margin: 0 0 1rem; max-width: 68ch; }
+p, li, dd, figcaption { text-wrap: pretty; }
+.lede { font-size: clamp(1.1rem, 2vw, 1.36rem); color: var(--ink-2); max-width: 60ch; }
+/* the explanation under a headline: what is wrong, why it matters, what follows */
+.say { font-size: 1.125rem; line-height: 1.6; max-width: 64ch; }
+.say p { margin: 0 0 .9rem; max-width: none; }
+.say p:last-child { margin-bottom: 0; }
+/* the explanation beside a tall diagram; they stack on a narrow screen */
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 430px); gap: 1.5rem 3.5rem; align-items: start; }
+.split > .diagram { margin-top: 0; }
+.note { margin: 1.1rem 0 0; font-size: .96rem; color: var(--ink-2); max-width: 78ch; }  /* one line under a table, cards or rows */
+
+/* slide backgrounds: plain paper by default; use the others for rhythm */
+.s-tint { --bg: var(--paper-2); }
+.s-ink { color-scheme: dark; }                       /* the inverse slide */
+:root[data-theme="dark"] .s-ink { color-scheme: light; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .s-ink { color-scheme: light; } }
+.s-pop { color-scheme: light; --bg: var(--pop); color: var(--pop-ink); }
+.s-pop .lede { color: #3a3550; }
+
+/* The controls enhance a readable document with native scrolling. */
+.bar[hidden] { display: none; }
+.skip { position: fixed; z-index: 11; top: 12px; left: 12px; padding: .5rem .85rem; background: var(--card); color: var(--ink); }
+.skip:not(:focus) { clip-path: inset(50%); width: 1px; height: 1px; padding: 0; overflow: hidden; white-space: nowrap; }
+.reader-question { margin: 0 0 1rem; font-size: 1rem; color: var(--ink-2); }
+/* top bar */
+.bar { position: fixed; top: 12px; right: 12px; z-index: 10; display: flex; gap: 8px; align-items: center; }
+.bar button { font: 650 .85rem var(--body); color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: .5rem .8rem; cursor: pointer; }
+.bar button:hover, body:has(.reply:popover-open) #reply-toggle { border-color: var(--accent-text); color: var(--accent-text); }
+.bar .nav { padding: .5rem .75rem; line-height: 1; }
+.bar svg { display: block; width: 14px; height: 14px; }
+
+/* answer slide */
+.s-answer { --bg: var(--paper-2); }
+.s-answer h1 span, .s-answer .lede a { color: var(--accent-text); }
+.s-answer .lede { margin-top: 1.25rem; }
+.meta { margin: 1.75rem 0 0; font-size: .95rem; color: var(--ink-2); }
+
+/* comparison cards */
+.opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(255px, 1fr)); gap: 16px; margin-top: 1.75rem; }
+.opt { background: var(--card); box-shadow: 0 0 0 1px var(--line); border-radius: 16px; padding: 1.2rem 1.2rem 1rem; display: flex; flex-direction: column; gap: .7rem; }
+.opt.pick { box-shadow: 0 0 0 2px var(--accent-text), var(--shadow); }
+.opt.run { box-shadow: 0 0 0 2px var(--coral); }
+.flag { align-self: flex-start; font-size: .76rem; font-weight: 700; padding: .2rem .6rem; border-radius: 999px; background: var(--paper-2); color: var(--ink-2); }
+.opt.pick .flag { background: var(--accent); color: var(--accent-ink); }
+.opt.run .flag { background: var(--coral); color: #17142c; }
+.cost { display: flex; gap: 1.1rem; align-items: baseline; border-bottom: 1px solid var(--line); padding-bottom: .6rem; }
+.cost div { display: flex; flex-direction: column; }
+.cost span { font-size: .74rem; color: var(--ink-2); font-weight: 600; }
+.cost b { font-family: var(--display); font-size: 1.45rem; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.cost b.lo { color: var(--good); }
+.cost b.hi { color: var(--bad); }
+.opt dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: .3rem .7rem; font-size: .9rem; }
+.opt dt { color: var(--ink-2); font-weight: 600; }
+.opt dd { margin: 0; }
+.opt .risk { font-size: .9rem; color: var(--bad); margin: auto 0 0; }
+.opt .risk::before { content: "Risk: "; font-weight: 700; }
+
+/* table: write a plain <table class="table">; it stacks by itself on a phone */
+.table { width: 100%; border-collapse: collapse; margin-top: 1.5rem; border-top: 2px solid var(--ink); font-size: .98rem; }
+.table th, .table td { text-align: left; padding: .8rem .75rem; border-bottom: 1px solid var(--line); vertical-align: baseline; }
+.table thead th { font-size: .82rem; font-weight: 700; color: var(--ink-2); }
+.table tbody th { font-family: var(--display); font-weight: 700; font-size: 1.1rem; letter-spacing: -0.01em; }
+.table .r { text-align: right; font-variant-numeric: tabular-nums; }
+.table tr.pick th, .table tr.pick td { background: var(--accent-soft); }
+.plus { color: var(--good); }
+.minus { color: var(--bad); }
+
+/* rows: a name and what is true of it (risks, unknowns, parts of a plan) */
+.rows { margin-top: 1.5rem; border-top: 2px solid var(--ink); }
+.row { display: grid; grid-template-columns: minmax(0, 19rem) 1fr; gap: 1.5rem; padding: .95rem 0; border-bottom: 1px solid var(--line); align-items: baseline; }
+.row .name { font-family: var(--display); font-weight: 700; font-size: 1.14rem; letter-spacing: -0.01em; line-height: 1.2; }
+.rows.risks .name { color: var(--coral-text); }
+.row p { margin: 0; color: var(--ink-2); max-width: 62ch; }
+
+/* bar chart: inline SVG placed in percentages, so text stays readable on a phone */
+.chart { margin: 1.5rem 0 0; background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 18px; padding: 1.25rem 1.25rem 1rem; }
+.chart svg { display: block; width: 100%; overflow: visible; }
+.chart text { font-family: var(--body); font-size: 15px; fill: var(--ink); }
+.chart figcaption { margin-top: .9rem; font-size: .92rem; color: var(--ink-2); max-width: 78ch; }
+.bars rect { fill: var(--ink-2); }
+.bars .track { fill: var(--line); }
+.bars .name { font-weight: 600; }
+.bars .val { font-weight: 700; text-anchor: end; font-variant-numeric: tabular-nums; }
+.bars .pick rect:not(.track) { fill: var(--accent-text); }
+.bars .pick .name, .bars .pick .val { font-weight: 800; }
+.bars .warn rect:not(.track) { fill: var(--coral); }
+
+/* diagrams: an inline <svg class="dg" viewBox="..."> drawn with the diagram
+   rules and coloured by these classes, so it follows the accent and the light or
+   dark scheme. See references/layout.md. A tall diagram (viewBox 420 wide) sits
+   beside the text and fills a phone. A wide one (viewBox 960 wide) takes the full
+   width and scrolls sideways in its own frame on a phone, so its text keeps its size. */
+.dg-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+.dg-defs path { fill: var(--ink-2); fill: context-stroke; }  /* an arrowhead takes its line's colour */
+.diagram { margin: 1.5rem 0 0; }
+.diagram .frame { overflow-x: auto; }
+.diagram .frame:focus-visible { outline: 3px solid var(--coral); outline-offset: 3px; }
+.diagram svg { display: block; width: 100%; height: auto; }
+.diagram.tall { max-width: 430px; }
+.diagram.wide svg { min-width: 800px; }
+.diagram figcaption { margin-top: .8rem; font-size: .92rem; color: var(--ink-2); max-width: 78ch; }
+.diagram h3 { margin-bottom: .9rem; }
+.dg text { font-family: var(--body); font-size: 15px; fill: var(--ink); }
+.dg .name { font-family: var(--display); font-size: 17px; font-weight: 700; letter-spacing: -0.01em; text-anchor: middle; }
+.dg .sub { font-size: 14.5px; fill: var(--ink-2); text-anchor: middle; }
+.dg .lbl { font-size: 14.5px; font-weight: 600; fill: var(--ink-2); }
+.dg .mono { font-family: var(--mono); font-size: 14px; }
+.dg .box { fill: var(--card); stroke: var(--ink-2); stroke-width: 1.25; }
+.dg .box.pick { fill: var(--accent-soft); stroke: var(--accent-text); stroke-width: 2.25; }
+.dg .box.warn { fill: var(--coral-soft); stroke: var(--coral-text); stroke-width: 2.25; }
+.dg .box.ghost { fill: none; stroke-dasharray: 5 4; }           /* outside our control, optional, or gone after the fix */
+.dg .zone { fill: none; stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 2 5; stroke-linecap: round; }  /* a boundary around boxes */
+.dg .edge { fill: none; stroke: var(--ink-2); stroke-width: 1.75; marker-end: url(#dg-arrow); }
+.dg .edge.plain { marker-end: none; }                            /* a line with no arrowhead */
+.dg .edge.both { marker-start: url(#dg-arrow); }
+.dg .edge.pick { stroke: var(--accent-text); stroke-width: 2.5; }
+.dg .edge.warn { stroke: var(--coral-text); stroke-width: 2.25; stroke-dasharray: 7 5; }
+.dg .edge.soft { stroke-dasharray: 5 4; }                        /* optional, occasional or a reply */
+.dg .lbl.pick { fill: var(--accent-text); }
+.dg .lbl.warn { fill: var(--coral-text); }
+.dg .mask { fill: var(--bg); }                                   /* behind a label that sits on a line */
+/* before and after: two tall diagrams of the same parts, side by side */
+.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 430px)); gap: 1.5rem 4rem; margin-top: 1.5rem; }
+.pair > .diagram { margin-top: 0; }
+
+/* panels: the recommendation in detail, on the pop slide; .dark is the house dark card */
+.panels { display: grid; grid-template-columns: 1.4fr 1fr; gap: 20px; margin-top: 1.5rem; }
+.panel { background: var(--card); color: var(--ink); border-radius: 18px; padding: 1.5rem; }
+.panel.dark { color-scheme: dark; background: var(--paper); }
+.panel h3 { margin-bottom: .6rem; }
+.panel ol, .panel ul { margin: .4rem 0 0; padding-left: 1.2rem; }
+.panel li { margin-bottom: .45rem; }
+.panel p { margin: .6rem 0 0; }
+.panel .sub { color: var(--ink-2); font-size: .95rem; }
+
+/* decision block: the id comes from data-id, the letters from the order of the options */
+.decision { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-top: 1.5rem; counter-reset: option; }
+.decision:has(.option:nth-of-type(3)):not(:has(.option:nth-of-type(4))) { grid-template-columns: repeat(3, 1fr); }
+.decision::before { content: attr(data-id); grid-column: 1 / -1; justify-self: start; font: 800 1.05rem var(--display); letter-spacing: -0.01em; padding: .2rem .7rem; border-radius: 8px; background: var(--ink); color: var(--paper); }
+.option { counter-increment: option; display: flex; flex-direction: column; gap: .55rem; background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 14px; padding: 1.25rem 1.4rem 1.2rem; min-width: 0; }
+.option h3 { position: relative; padding-left: 2.65rem; min-height: 2rem; padding-top: .2rem; }
+.option h3::before { content: counter(option, upper-alpha); position: absolute; left: 0; top: 0; width: 2rem; height: 2rem; border-radius: 50%; display: grid; place-items: center; font-size: 1.05rem; line-height: 1; background: var(--paper-2); color: var(--ink); }
+.option p { margin: 0; font-size: 1rem; color: var(--ink-2); }
+.option .costs { margin-top: auto; padding-top: .3rem; color: var(--ink); }
+.option .costs::before { content: "Costs: "; font-weight: 700; }
+.option.rec .flag { background: var(--accent-soft); color: var(--accent-text); }
+
+.choose { align-self: start; display: inline-flex; gap: .55rem; align-items: center; min-height: 44px; font-weight: 700; cursor: pointer; }
+.choose input { accent-color: var(--accent-text); inline-size: 1.05rem; block-size: 1.05rem; margin: 0; }
+.option:has(.choose input:checked) { background: var(--accent-soft); border-color: var(--accent-text); }
+.decision-actions { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; margin-top: .65rem; align-items: center; }
+.copy-answer, .clear-choice, .reply-jump, .copy-reply { min-height: 44px; font: 650 .9rem var(--body); }
+.copy-answer, .clear-choice, .reply-jump { align-self: start; padding: 0; border: 0; background: transparent; color: var(--ink-2); text-decoration: underline; text-underline-offset: .2em; cursor: pointer; }
+.reply-jump { display: inline-flex; align-items: center; }
+.copy-answer:hover, .clear-choice:hover, .reply-jump:hover { color: var(--accent-text); }
+.clear-choice:disabled { opacity: .55; cursor: default; }
+.copy-answer, .copy-value, .choose { scroll-margin-block: 4rem 1rem; }
+.copy-status:not(:empty) { font-size: .875rem; color: var(--ink-2); }
+.copy-status:empty { position: absolute; }
+.copy-value { box-sizing: border-box; width: 100%; min-width: 0; padding: .45rem .55rem; font: inherit; color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 6px; resize: vertical; }
+.reply { display: none; position: fixed; inset: 4.25rem 1rem auto auto; margin: 0; width: min(23rem, calc(100% - 2rem)); max-height: calc(100dvh - 5.25rem); padding: 1rem 1.25rem; border: 1px solid var(--line); border-radius: 14px; color: var(--ink); background: var(--card); overflow: auto; overscroll-behavior: contain; }
+.reply:popover-open { display: block; }
+.reply-header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .25rem .75rem; }
+.reply h2 { margin: 0; font: 750 1.2rem var(--body); }
+.reply-close { min-height: 44px; border: 0; padding: 0 .25rem; background: none; color: var(--ink-2); font: 650 .9rem var(--body); text-decoration: underline; text-underline-offset: .2em; cursor: pointer; }
+.reply-close:hover { color: var(--accent-text); }
+.reply p { margin: 0 0 .7rem; font-size: .9rem; color: var(--ink-2); }
+.reply label { display: block; margin-bottom: .3rem; font-size: .85rem; font-weight: 650; }
+.reply .copy-value { display: block; font: .85rem/1.6 var(--mono); }
+.copy-reply { margin-top: .7rem; padding: .45rem .9rem; border: 1px solid transparent; border-radius: 8px; color: var(--accent-ink); background: var(--accent); cursor: pointer; }
+.copy-reply:hover:not(:disabled) { text-decoration: underline; }
+.copy-reply:disabled { background: var(--paper-2); color: var(--ink-2); cursor: default; }
+.reply .copy-status { display: block; margin-top: .45rem; }
+
+/* provenance tags: put one where the claim sits */
+.tag { display: inline-block; font-size: .72rem; font-weight: 700; line-height: 1; padding: .22rem .5rem; border-radius: 999px; white-space: nowrap; vertical-align: .12em; margin-left: .15rem; background: var(--good-soft); color: var(--good); }
+.tag.inferred { background: var(--paper-2); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
+.tag.unverified { background: var(--coral-soft); color: var(--coral-text); }
+.tag.call { background: var(--accent-soft); color: var(--accent-text); }
+.tag.open { background: var(--accent); color: var(--accent-ink); }
+
+/* a code (ticket, decision, finding id) after the words that say what it is: "the slow-build ticket <span class="ref">CI-204</span>" */
+.ref { font-family: var(--mono); font-size: .8em; font-weight: 500; color: var(--ink-2); white-space: nowrap; }
+.s-answer .ref, .s-pop .ref { color: inherit; opacity: .8; }
+
+/* sources */
+.src { columns: 2 320px; column-gap: 2.2rem; font-size: .95rem; color: var(--ink-2); margin-top: 1.4rem; }
+.src p { break-inside: avoid; margin-bottom: .9rem; }
+.src b { color: var(--ink); }
+.src a, .src code { overflow-wrap: anywhere; }
+
+@media (max-width: 860px) {
+  .panels, .decision, .decision:has(.option:nth-of-type(3)):not(:has(.option:nth-of-type(4))) { grid-template-columns: 1fr; }
+  .row { grid-template-columns: 1fr; gap: .2rem; }
+  .split, .pair { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 700px) {
+  .table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .table tr { display: block; padding: .7rem 0; border-bottom: 1px solid var(--line); }
+  .table th, .table td { display: block; border: 0; padding: .12rem 0; text-align: left; }
+  .table .r { text-align: left; }
+  .table td[data-label]::before { content: attr(data-label) ": "; font-weight: 700; color: var(--ink-2); }
+  .table tr { padding-left: .75rem; padding-right: .75rem; }
+  .table tr.pick { margin: .4rem 0; background: var(--accent-soft); border: 0; border-radius: 10px; }
+}
+@media (max-width: 520px) {
+  .bar { position: absolute; }  /* on a phone it stays on the first slide, clear of the text */
+  .bar .nav { display: none; }
+  .bar button { min-height: 44px; }
+  .option, .chart, .panel { padding: 1.1rem 1rem; }
+  .chart text { font-size: 14px; }
+  .say { font-size: 1.0625rem; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+@media print {
+  :root, :root[data-theme="dark"] { color-scheme: light; }
+  .slide { min-height: auto; break-after: page; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .bar, .copy-answer, .copy-status, .copy-value, .decision-actions, .choose, .reply:popover-open { display: none; }
+  .diagram .frame { overflow-x: visible; }
+  .diagram.wide svg { min-width: 0; }
+}
+</style>
+</head>
+<body>
+
+<a href="#report" class="skip">Skip to report</a>
+<div class="bar" role="group" aria-label="Readout controls" hidden>
+  <button class="nav" id="prev" type="button" aria-label="Previous slide"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg></button>
+  <button class="nav" id="next" type="button" aria-label="Next slide"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg></button>
+  <button id="theme" type="button" aria-label="Switch between light and dark">Light / dark</button>
+  <button id="reply-toggle" type="button" popovertarget="reply" hidden>Reply</button>
+</div>
+
+<svg class="dg-defs" aria-hidden="true" focusable="false"><defs>
+  <marker id="dg-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z"/></marker>
+</defs></svg>
+
+<main id="report" tabindex="-1" data-report-id="library-hours">
+<!-- Replace the sample sections and the tab title. The embedded source is
+     original synthetic evidence. Keep citations next to the claims they support. -->
+<section class="slide s-answer" aria-labelledby="answer" data-sample>
+  <div class="wrap">
+    <p class="reader-question" data-reader-question>If the door is locked, where can I return my book?</p>
+    <h1 id="answer">The return slot stays open when the library closes</h1>
+    <p class="lede">Leave the book in the slot beside the main door. Staff check it in when the desk reopens. <a href="#return-policy">Example return policy</a></p>
+  </div>
+</section>
+
+<section class="slide" aria-labelledby="routes" data-sample>
+  <div class="wrap">
+    <h2 id="routes">The desk issues receipts during opening hours</h2>
+    <div class="split">
+      <p class="say">Use the desk if you need a receipt as soon as you return the book. A slot return has to wait for staff. <a href="#return-policy">Example return policy</a></p>
+      <figure class="diagram">
+        <svg class="dg" viewBox="0 0 340 240" role="img" aria-labelledby="route-title" aria-describedby="route-desc">
+          <title id="route-title">The return desk and slot serve different hours</title>
+          <desc id="route-desc">An open desk gives a receipt now. A closed desk sends readers to the slot for later check-in.</desc>
+          <path class="edge" d="M148 62 V88 Q148 96 140 96 H91 Q83 96 83 104 V163"/>
+          <path class="edge" d="M192 62 V88 Q192 96 200 96 H249 Q257 96 257 104 V163"/>
+          <text class="lbl" x="94" y="141">Open</text>
+          <text class="lbl" x="269" y="141">Closed</text>
+          <rect class="box" x="90" y="10" width="160" height="52" rx="10"/>
+          <text class="name" x="170" y="42">Desk hours</text>
+          <rect class="box" x="5" y="163" width="156" height="67" rx="10"/>
+          <rect class="box" x="179" y="163" width="156" height="67" rx="10"/>
+          <text class="name" x="83" y="190">Use the desk</text>
+          <text class="name" x="83" y="212">Receipt now</text>
+          <text class="name" x="257" y="190">Use the slot</text>
+          <text class="name" x="257" y="212">Check-in later</text>
+        </svg>
+        <figcaption>The desk provides immediate proof of return.</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section class="slide s-tint" id="D1" aria-labelledby="sign" data-sample>
+  <div class="wrap">
+    <h2 id="sign">Where should the library post the return instructions?</h2>
+    <p class="say">Choose an option to add it to your reply. Paste the reply into the chat where you received this report.</p>
+    <div class="decision" data-id="D1">
+      <div class="option rec">
+        <span class="flag">Recommended</span>
+        <h3>By the return slot</h3>
+        <p class="costs">Readers can see it after closing. The library needs a weatherproof sign.</p>
+      </div>
+      <div class="option">
+        <h3>At the desk</h3>
+        <p class="costs">Staff can point to it during opening hours. Readers outside cannot see it.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="slide" id="D2" aria-labelledby="receipt" data-sample>
+  <div class="wrap">
+    <h2 id="receipt">How should the desk issue receipts?</h2>
+    <p class="say">Choose how the desk should issue receipts and add that answer to your reply.</p>
+    <div class="decision" data-id="D2">
+      <div class="option">
+        <h3>Print a slip</h3>
+        <p class="costs">Readers leave with proof. Staff need to restock the printer.</p>
+      </div>
+      <div class="option rec">
+        <span class="flag">Recommended</span>
+        <h3>Offer a stamped return card</h3>
+        <p class="costs">The desk can issue proof during an outage. Staff need to keep blank cards on hand.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="slide" aria-labelledby="evidence" data-sample>
+  <div class="wrap">
+    <h2 id="evidence">The example uses an invented library policy</h2>
+    <div class="src">
+      <p id="return-policy"><b>Example return policy.</b> The return slot is available at all hours. Staff check in slot returns when the desk reopens. The desk provides receipts in person.</p>
+    </div>
+  </div>
+</section>
+
+</main>
+<aside class="reply" id="reply" popover="auto" role="dialog" aria-labelledby="reply-title">
+  <div class="reply-header">
+    <h2 id="reply-title">Your reply</h2>
+    <button class="reply-close" type="button" popovertarget="reply" popovertargetaction="hide" autofocus>Close</button>
+  </div>
+  <p id="reply-progress" role="status">Choose an option on a decision slide to start your reply.</p>
+  <label for="reply-text">Reply text</label>
+  <textarea class="copy-value" id="reply-text" rows="4" readonly></textarea>
+  <button class="copy-reply" type="button" disabled>Copy reply</button>
+  <span class="copy-status" role="status"></span>
+</aside>
+
+<script>
+(function () {
+  var root = document.documentElement;
+  document.querySelector('.bar').hidden = false;
+  var reduced = matchMedia('(prefers-reduced-motion: reduce)');
+
+  // Light and dark: follow the system until the reader chooses.
+  try { var saved = localStorage.getItem('readout-theme'); if (saved === 'light' || saved === 'dark') root.setAttribute('data-theme', saved); } catch (e) {}
+  document.getElementById('theme').addEventListener('click', function () {
+    var now = root.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    var next = now === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('readout-theme', next); } catch (e) {}
+  });
+
+  // Tables: copy each column heading onto its cells, for the stacked phone layout.
+  Array.prototype.forEach.call(document.querySelectorAll('table.table'), function (table) {
+    var heads = Array.prototype.map.call(table.querySelectorAll('thead th'), function (th) { return th.textContent.trim(); });
+    Array.prototype.forEach.call(table.querySelectorAll('tbody tr'), function (tr) {
+      Array.prototype.forEach.call(tr.children, function (cell, i) {
+        if (cell.tagName === 'TD' && heads[i]) cell.setAttribute('data-label', heads[i]);
+      });
+    });
+  });
+
+  // Slides: left/right and PageUp/PageDown move one slide. A slide taller than
+  // the window is paged through first, so nothing on it is skipped.
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var aim = null, settle;  // where a smooth scroll is heading, so a second quick press starts from there
+  function here() { return aim === null ? window.scrollY : aim; }
+  function current() {
+    var mid = here() + window.innerHeight / 2, at = 0;
+    slides.forEach(function (s, i) { if (s.offsetTop <= mid) at = i; });
+    return at;
+  }
+  function scrollTo(y) {
+    if (!reduced.matches) { aim = y; clearTimeout(settle); settle = setTimeout(function () { aim = null; }, 900); }
+    window.scrollTo({ top: y, behavior: reduced.matches ? 'auto' : 'smooth' });
+  }
+  window.addEventListener('scrollend', function () { aim = null; });
+  window.addEventListener('wheel', function () { aim = null; }, { passive: true });
+  window.addEventListener('touchstart', function () { aim = null; }, { passive: true });
+  function step(dir) {
+    var i = current(), s = slides[i], top = here(), h = window.innerHeight;
+    if (!s) return;
+    if (dir > 0) {
+      if (s.offsetTop + s.offsetHeight > top + h + 8) scrollTo(Math.min(top + h * 0.9, s.offsetTop + s.offsetHeight - h));
+      else if (i < slides.length - 1) scrollTo(slides[i + 1].offsetTop);
+    } else {
+      if (s.offsetTop < top - 8) scrollTo(Math.max(top - h * 0.9, s.offsetTop));
+      else if (i > 0) scrollTo(Math.max(slides[i - 1].offsetTop, slides[i - 1].offsetTop + slides[i - 1].offsetHeight - h));
+    }
+  }
+  document.getElementById('prev').addEventListener('click', function () { step(-1); });
+  document.getElementById('next').addEventListener('click', function () { step(1); });
+  document.addEventListener('keydown', function (e) {
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    if (e.target.closest && e.target.closest('input, textarea, select, [contenteditable], .diagram .frame, .reply')) return;
+    if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); step(1); }
+    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); step(-1); }
+  });
+
+  // The answer names this report, the decision fragment and the requested option.
+  var reportId = document.getElementById('report').getAttribute('data-report-id');
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(reportId || '') || reportId.length > 32) return;
+
+  var decisions = Array.from(document.querySelectorAll('.decision[data-id]'));
+  if (!decisions.length) return;
+  var picks = new Map();
+  var reply = document.getElementById('reply');
+  var replyText = document.getElementById('reply-text');
+  var progress = document.getElementById('reply-progress');
+  var copyReply = reply.querySelector('.copy-reply');
+  var replyStatus = reply.querySelector('.copy-status');
+  var canOpenReply = typeof reply.showPopover === 'function';
+  document.getElementById('reply-toggle').hidden = !canOpenReply;
+  var replyInvoker;
+  reply.addEventListener('beforetoggle', function (event) {
+    if (event.newState === 'open') replyInvoker = event.source || document.activeElement;
+  });
+  reply.addEventListener('keydown', function (event) {
+    if (event.key !== 'Escape' || event.defaultPrevented) return;
+    // A selected fallback field can leave focus on the page after native dismissal.
+    event.preventDefault();
+    reply.hidePopover();
+    replyInvoker?.focus({preventScroll: true});
+  });
+
+  function updateReply() {
+    replyText.value = decisions.map(function (decision) { return picks.get(decision); }).filter(Boolean).join('\n');
+    copyReply.disabled = !picks.size;
+    progress.textContent = picks.size
+      ? picks.size + ' of ' + decisions.length + ' answered.'
+      : 'Choose an option on a decision slide to start your reply.';
+    replyStatus.textContent = '';
+  }
+
+  async function copyText(button, status, field, reveal) {
+    var text = field.value;
+    try {
+      await navigator.clipboard.writeText(text);
+      if (field.value !== text) return;
+      if (reveal) field.hidden = true;
+      status.textContent = 'Copied. Paste into the originating chat.';
+    } catch {
+      if (field.value !== text) return;
+      field.hidden = false;
+      status.textContent = 'Copy the text by hand, then paste it into the originating chat.';
+      if (document.activeElement === button) {
+        field.focus({preventScroll: true});
+        field.select();
+        field.scrollIntoView({block: 'nearest', behavior: 'instant'});
+      }
+    }
+  }
+
+  copyReply.addEventListener('click', function () { copyText(copyReply, replyStatus, replyText, false); });
+
+  decisions.forEach(function (decision) {
+    var id = decision.getAttribute('data-id');
+    decision.setAttribute('role', 'group');
+    decision.setAttribute('aria-label', 'Decision ' + id);
+    var actions = document.createElement('div');
+    actions.className = 'decision-actions';
+    var clear = document.createElement('button');
+    clear.type = 'button';
+    clear.className = 'clear-choice';
+    clear.textContent = 'Clear ' + id;
+    clear.disabled = true;
+    actions.append(clear);
+    if (canOpenReply) {
+      var open = document.createElement('button');
+      open.type = 'button';
+      open.className = 'reply-jump';
+      open.setAttribute('popovertarget', 'reply');
+      open.textContent = 'Review reply';
+      actions.append(open);
+    }
+    decision.after(actions);
+    clear.addEventListener('click', function () {
+      var chosen = decision.querySelector('input:checked');
+      chosen.checked = false;
+      picks.delete(decision);
+      chosen.focus();
+      clear.disabled = true;
+      updateReply();
+    });
+
+    decision.querySelectorAll(':scope > .option').forEach(function (option, index) {
+      var letter = String.fromCharCode(65 + index);
+      var answer = reportId + ' ' + id + ': ' + letter;
+      var choice = document.createElement('label');
+      choice.className = 'choose';
+      var radio = document.createElement('input');
+      radio.type = 'radio';
+      radio.name = 'readout-' + id;
+      radio.setAttribute('aria-label', 'Choose ' + letter + ': ' + option.querySelector('h3').textContent.trim());
+      choice.append(radio, 'Choose ' + letter);
+      radio.addEventListener('change', function () {
+        picks.set(decision, answer);
+        clear.disabled = false;
+        updateReply();
+      });
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'copy-answer';
+      button.textContent = 'Copy ' + id + ' answer ' + letter;
+      var status = document.createElement('span');
+      status.className = 'copy-status';
+      status.setAttribute('role', 'status');
+      var value = document.createElement('textarea');
+      value.className = 'copy-value';
+      value.rows = 2;
+      value.readOnly = true;
+      value.hidden = true;
+      value.setAttribute('aria-label', 'Answer for ' + id + ' option ' + letter);
+      value.value = answer;
+      option.append(choice, button, status, value);
+      button.addEventListener('click', function () { copyText(button, status, value, true); });
+    });
+  });
+})();
+</script>
+</body>
+</html>
