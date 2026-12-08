@@ -41,8 +41,9 @@ The checked setup uses Python 3.12.2 and agent-browser with a compatible Chromiu
 runtime. It checks the retained MIT notice and early offline policy, looks
 for hidden report sections, and uses real Tab input to check that focus
 reaches the skip link first and the theme button near the report entry.
-For decisions, it intercepts the first option's keyboard-activated clipboard
-write and checks the selectable field on a simulated refusal at both widths.
+For decisions, it intercepts both the first option's clipboard write and the
+partial reply copied after a keyboard selection. It checks the selectable
+reply field on a simulated refusal at both widths.
 Exit status 0 indicates the configured checks passed, 1 indicates
 findings, and 2 indicates the check could not run. `--no-screenshots` is for
 a quick rerun. The checker uses its own browser session and closes it.
@@ -55,8 +56,9 @@ try slide navigation.
 Try reflow at increased zoom and inspect the report with the target screen
 reader when required for the audience. Follow internal citation links and check that external sources are available
 to the intended reader. Check the figure against the cited mechanism,
-including the outcome of each branch. Tab to a decision's copy buttons and
-inspect the focus ring. Try a copied answer and check that the fallback field
-is visible and selectable with clipboard access denied.
+including the outcome of each branch. Tab to the choice and copy controls
+and inspect their focus rings. Choose across decisions, change or clear an
+answer, and check that the reply reflects it. With clipboard access denied,
+check that the text remains visible and selectable.
 These inspections also serve as the manual fallback when automation is
 unavailable.

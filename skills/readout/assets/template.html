@@ -69,7 +69,7 @@ html { scroll-behavior: smooth; scrollbar-color: var(--accent-text) var(--paper-
 body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--body); font-size: 1.0625rem; line-height: 1.55; overflow-wrap: break-word; -webkit-font-smoothing: antialiased; }
 ::selection { background: var(--pop); color: var(--pop-ink); }
 a { color: inherit; text-underline-offset: .2em; text-decoration-thickness: 1px; }
-a:focus-visible, button:focus-visible, .copy-value:focus-visible { outline: 3px solid var(--coral); outline-offset: 3px; border-radius: 4px; }
+a:focus-visible, button:focus-visible, .copy-value:focus-visible, .choose:has(:focus-visible), .reply:focus-visible { outline: 3px solid var(--coral); outline-offset: 3px; border-radius: 4px; }
 code { font-family: var(--mono); font-size: .9em; overflow-wrap: anywhere; }
 h1 code, h2 code, h3 code, .big code { font: inherit; }
 .num { font-variant-numeric: tabular-nums; }
@@ -236,12 +236,32 @@ p, li, dd, figcaption { text-wrap: pretty; }
 .option .costs::before { content: "Costs: "; font-weight: 700; }
 .option.rec .flag { background: var(--accent); color: var(--accent-ink); }
 
-.copy-answer { align-self: start; min-height: 44px; padding: .5rem .85rem; font: 700 .9rem var(--body); color: var(--ink); background: var(--paper-2); border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
-.copy-answer:hover { border-color: var(--accent-text); }
-.copy-answer, .copy-value { scroll-margin-block: 4rem 1rem; }
+.choose { align-self: start; display: inline-flex; gap: .55rem; align-items: center; min-height: 44px; font-weight: 700; cursor: pointer; }
+.choose input { accent-color: var(--accent-text); inline-size: 1.05rem; block-size: 1.05rem; margin: 0; }
+.option:has(.choose input:checked) { background: var(--accent-soft); box-shadow: 0 0 0 2px var(--accent-text); }
+.decision-actions { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; margin-top: .65rem; align-items: center; }
+.copy-answer, .clear-choice, .reply-jump, .copy-reply { min-height: 44px; font: 650 .9rem var(--body); }
+.copy-answer, .clear-choice, .reply-jump { align-self: start; padding: 0; border: 0; background: transparent; color: var(--ink-2); text-decoration: underline; text-underline-offset: .2em; cursor: pointer; }
+.reply-jump { display: inline-flex; align-items: center; }
+.copy-answer:hover, .clear-choice:hover, .reply-jump:hover { color: var(--accent-text); }
+.clear-choice:disabled { opacity: .55; cursor: default; }
+.copy-answer, .copy-value, .choose { scroll-margin-block: 4rem 1rem; }
 .copy-status:not(:empty) { font-size: .875rem; color: var(--ink-2); }
 .copy-status:empty { position: absolute; }
 .copy-value { box-sizing: border-box; width: 100%; min-width: 0; padding: .45rem .55rem; font: inherit; color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 6px; resize: vertical; }
+.reply { margin: 1.5rem 16px max(1.5rem, calc(100svh - 22rem)); padding: 1.25rem; border: 1px solid var(--line); border-radius: 14px; color: var(--ink); background: var(--card); scroll-margin-block-start: 1rem; }
+.reply h2 { margin: 0 0 .4rem; font: 750 1.2rem var(--body); }
+.reply p { margin: 0 0 .7rem; font-size: .9rem; color: var(--ink-2); }
+.reply label { display: block; margin-bottom: .3rem; font-size: .85rem; font-weight: 650; }
+.reply .copy-value { display: block; font: .85rem/1.6 var(--mono); }
+.copy-reply { margin-top: .7rem; padding: .45rem .9rem; border: 1px solid transparent; border-radius: 8px; color: var(--accent-ink); background: var(--accent); cursor: pointer; }
+.copy-reply:hover:not(:disabled) { text-decoration: underline; }
+.copy-reply:disabled { background: var(--paper-2); color: var(--ink-2); cursor: default; }
+.reply .copy-status { display: block; margin-top: .45rem; }
+@media (min-width: 72rem) and (min-height: 34rem) {
+  .report-layout:has(.reply:not([hidden])) { display: grid; grid-template-columns: minmax(0, 1fr) 18rem; }
+  .reply { align-self: start; position: sticky; top: 4.5rem; margin: 4.5rem 16px 1.5rem 0; max-height: calc(100svh - 5.5rem); overflow: auto; }
+}
 
 /* provenance tags: put one where the claim sits */
 .tag { display: inline-block; font-size: .72rem; font-weight: 700; line-height: 1; padding: .22rem .5rem; border-radius: 999px; white-space: nowrap; vertical-align: .12em; margin-left: .15rem; background: var(--good-soft); color: var(--good); }
@@ -291,7 +311,8 @@ p, li, dd, figcaption { text-wrap: pretty; }
 @media print {
   :root, :root[data-theme="dark"] { color-scheme: light; }
   .slide { min-height: auto; break-after: page; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
-  .bar, .copy-answer, .copy-status, .copy-value { display: none; }
+  .bar, .copy-answer, .copy-status, .copy-value, .decision-actions, .choose, .reply { display: none; }
+  .report-layout:has(.reply:not([hidden])) { display: block; }
   .diagram .frame { overflow-x: visible; }
   .diagram.wide svg { min-width: 0; }
 }
@@ -310,6 +331,7 @@ p, li, dd, figcaption { text-wrap: pretty; }
   <marker id="dg-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z"/></marker>
 </defs></svg>
 
+<div class="report-layout">
 <main id="report" tabindex="-1" data-report-id="library-hours">
 <!-- Replace the sample sections and the tab title. The embedded source is
      original synthetic evidence. Keep citations next to the claims they support. -->
@@ -352,7 +374,7 @@ p, li, dd, figcaption { text-wrap: pretty; }
 <section class="slide s-tint" id="D1" aria-labelledby="sign" data-sample>
   <div class="wrap">
     <h2 id="sign">Where should the library post the return instructions?</h2>
-    <p class="say">Choose an option, then paste the copied answer into the chat where you received this report.</p>
+    <p class="say">Choose an option to add it to your reply. Paste the reply into the chat where you received this report.</p>
     <div class="decision" data-id="D1">
       <div class="option rec">
         <span class="flag">Recommended</span>
@@ -370,7 +392,7 @@ p, li, dd, figcaption { text-wrap: pretty; }
 <section class="slide" id="D2" aria-labelledby="receipt" data-sample>
   <div class="wrap">
     <h2 id="receipt">How should the desk issue receipts?</h2>
-    <p class="say">Choose an option, then paste the copied answer into the chat where you received this report.</p>
+    <p class="say">Choose how the desk should issue receipts and add that answer to your reply.</p>
     <div class="decision" data-id="D2">
       <div class="option">
         <h3>Print a slip</h3>
@@ -395,6 +417,15 @@ p, li, dd, figcaption { text-wrap: pretty; }
 </section>
 
 </main>
+<aside class="reply" id="reply" tabindex="-1" aria-labelledby="reply-title" hidden>
+  <h2 id="reply-title">Your reply</h2>
+  <p id="reply-progress" role="status">Choose an option on a decision slide to start your reply.</p>
+  <label for="reply-text">Reply text</label>
+  <textarea class="copy-value" id="reply-text" rows="4" readonly></textarea>
+  <button class="copy-reply" type="button" disabled>Copy reply</button>
+  <span class="copy-status" role="status"></span>
+</aside>
+</div>
 
 <script>
 (function () {
@@ -462,14 +493,94 @@ p, li, dd, figcaption { text-wrap: pretty; }
   var reportId = document.getElementById('report').getAttribute('data-report-id');
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(reportId || '') || reportId.length > 32) return;
 
-  document.querySelectorAll('.decision[data-id]').forEach(function (decision) {
+  var decisions = Array.from(document.querySelectorAll('.decision[data-id]'));
+  if (!decisions.length) return;
+  var picks = new Map();
+  var reply = document.getElementById('reply');
+  var replyText = document.getElementById('reply-text');
+  var progress = document.getElementById('reply-progress');
+  var copyReply = reply.querySelector('.copy-reply');
+  var replyStatus = reply.querySelector('.copy-status');
+  reply.hidden = false;
+
+  function updateReply() {
+    replyText.value = decisions.map(function (decision) { return picks.get(decision); }).filter(Boolean).join('\n');
+    copyReply.disabled = !picks.size;
+    progress.textContent = picks.size
+      ? picks.size + ' of ' + decisions.length + ' answered. Paste your reply into the originating chat.'
+      : 'Choose an option on a decision slide to start your reply.';
+    replyStatus.textContent = '';
+  }
+
+  async function copyText(button, status, field, reveal) {
+    var text = field.value;
+    try {
+      await navigator.clipboard.writeText(text);
+      if (field.value !== text) return;
+      if (reveal) field.hidden = true;
+      status.textContent = 'Copied. Paste into the originating chat.';
+    } catch {
+      if (field.value !== text) return;
+      field.hidden = false;
+      status.textContent = 'Copy the text by hand, then paste it into the originating chat.';
+      if (document.activeElement === button) {
+        field.focus({preventScroll: true});
+        field.select();
+        field.scrollIntoView({block: 'nearest', behavior: 'instant'});
+      }
+    }
+  }
+
+  copyReply.addEventListener('click', function () { copyText(copyReply, replyStatus, replyText, false); });
+
+  decisions.forEach(function (decision) {
     var id = decision.getAttribute('data-id');
     decision.setAttribute('role', 'group');
     decision.setAttribute('aria-label', 'Decision ' + id);
+    var actions = document.createElement('div');
+    actions.className = 'decision-actions';
+    var clear = document.createElement('button');
+    clear.type = 'button';
+    clear.className = 'clear-choice';
+    clear.textContent = 'Clear ' + id;
+    clear.disabled = true;
+    var jump = document.createElement('a');
+    jump.className = 'reply-jump';
+    jump.href = '#reply';
+    jump.textContent = 'Go to your reply';
+    jump.addEventListener('click', function (event) {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      reply.focus({preventScroll: true});
+      var block = getComputedStyle(reply).position === 'sticky' ? 'nearest' : 'start';
+      reply.scrollIntoView({block: block, behavior: 'instant'});
+    });
+    actions.append(clear, jump);
+    decision.after(actions);
+    clear.addEventListener('click', function () {
+      var chosen = decision.querySelector('input:checked');
+      chosen.checked = false;
+      picks.delete(decision);
+      chosen.focus();
+      clear.disabled = true;
+      updateReply();
+    });
 
     decision.querySelectorAll(':scope > .option').forEach(function (option, index) {
       var letter = String.fromCharCode(65 + index);
       var answer = reportId + ' ' + id + ': ' + letter;
+      var choice = document.createElement('label');
+      choice.className = 'choose';
+      var radio = document.createElement('input');
+      radio.type = 'radio';
+      radio.name = 'readout-' + id;
+      radio.setAttribute('aria-label', 'Choose ' + letter + ': ' + option.querySelector('h3').textContent.trim());
+      choice.append(radio, 'Choose ' + letter);
+      radio.addEventListener('change', function () {
+        picks.set(decision, answer);
+        clear.disabled = false;
+        updateReply();
+      });
       var button = document.createElement('button');
       button.type = 'button';
       button.className = 'copy-answer';
@@ -484,24 +595,8 @@ p, li, dd, figcaption { text-wrap: pretty; }
       value.hidden = true;
       value.setAttribute('aria-label', 'Answer for ' + id + ' option ' + letter);
       value.value = answer;
-      option.append(button, status, value);
-
-      button.addEventListener('click', async function () {
-        try {
-          await navigator.clipboard.writeText(answer);
-          value.hidden = true;
-          status.textContent = 'Copied. Paste the answer into the originating chat.';
-        } catch {
-          value.hidden = false;
-          status.textContent = 'Copy the answer below, then paste it into the originating chat.';
-          // A delayed permission result must not pull focus back from another option.
-          if (document.activeElement === button) {
-            value.focus({preventScroll: true});
-            value.select();
-            value.scrollIntoView({block: 'nearest', behavior: 'instant'});
-          }
-        }
-      });
+      option.append(choice, button, status, value);
+      button.addEventListener('click', function () { copyText(button, status, value, true); });
     });
   });
 })();

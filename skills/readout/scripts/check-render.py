@@ -26,7 +26,8 @@ are left alone).
 
 Decision sections use report-local IDs in order (D1, D2, ...), matching fragments, and
 one native copy control per option. Each of two or more options has a tradeoff, and one
-is recommended. The checker exercises keyboard copy and denied-clipboard fallback.
+is recommended. The checker exercises keyboard selection, copying an answer or a reply,
+and denied-clipboard fallback.
 Placeholder IDs are structural findings even when wording checks are disabled. It notes,
 without failing, slides taller than the desktop window, a report with no diagram or chart,
 and a report of more than twelve slides.
@@ -1087,7 +1088,7 @@ def focus_findings(browser, label):
 
 
 def decision_copy_findings(browser, report_id, label, screenshot):
-    """Activate the first option by keyboard, then simulate a denied clipboard."""
+    """Copy an individual answer and a partial reply, then deny the clipboard."""
     browser.eval(r"""
         (() => {
           const button = document.querySelector('.decision > .option > button.copy-answer');
@@ -1104,6 +1105,27 @@ def decision_copy_findings(browser, report_id, label, screenshot):
         browser.run('press', 'Enter')
         if browser.eval('window.__readoutCopy') != expected:
             return [f'{label}: activating the first Copy answer button by keyboard did not copy {expected!r}.']
+        chosen = browser.eval("""(() => {
+            const radio = document.querySelector('.decision > .option input[type="radio"]');
+            if (!radio) return false;
+            radio.focus();
+            return document.activeElement === radio && !radio.checked;
+        })()""")
+        if not chosen:
+            return [f'{label}: the first option needs a focusable, initially unselected radio.']
+        browser.run('press', 'Space')
+        focused = browser.eval("""(() => {
+            const copy = document.querySelector('.copy-reply');
+            if (!copy) return false;
+            window.__readoutCopy = null;
+            copy.focus();
+            return document.activeElement === copy;
+        })()""")
+        if not focused:
+            return [f'{label}: choosing the first option by keyboard did not enable Copy reply.']
+        browser.run('press', 'Enter')
+        if browser.eval('[document.getElementById("reply-text")?.value, window.__readoutCopy]') != [expected, expected]:
+            return [f'{label}: the visible reply and copied text should both read {expected!r}.']
         browser.eval(r"""
             Object.defineProperty(navigator, 'clipboard', {configurable: true, value: {
               writeText() { return Promise.reject(new Error('Clipboard denied')); }
@@ -1123,7 +1145,7 @@ def decision_copy_findings(browser, report_id, label, screenshot):
             })()
         """)
         if result['selected'] != expected or not result['fits']:
-            return [f'{label}: denied clipboard did not show and select a copyable {expected!r} in the viewport.']
+            return [f'{label}: denied clipboard did not select the reply {expected!r} in the viewport.']
         if screenshot:
             browser.run('screenshot', str(screenshot))
         return []

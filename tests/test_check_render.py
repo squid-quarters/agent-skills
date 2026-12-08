@@ -756,48 +756,71 @@ class RenderTests(unittest.TestCase):
             self.assertIn(expected, done.stdout)
 
     def test_checker_flags_broken_option_activation(self):
-        html = clean_template().replace("button.addEventListener('click', async",
-                                        "button.addEventListener('unused', async")
+        html = clean_template().replace("copyText(button, status, value, true);",
+                                        "void button;")
         done = self.check(html, '--no-copy', '--no-screenshots')
         self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
         self.assertIn('activating the first Copy answer button by keyboard did not copy', done.stdout)
 
-    def test_standalone_answers_follow_fragments_and_survive_clipboard_failure(self):
-        browser = self.browser(clean_template(), '#D1')
-        self.assertEqual(browser.eval('document.querySelector(":target").id'), 'D1')
-        self.assertLess(abs(browser.eval('document.querySelector(":target").getBoundingClientRect().top')), 2)
-        self.assertIn('paste the copied answer into the chat',
-                      browser.eval('document.querySelector("#D1 .say").innerText'))
+    def test_combined_reply_keeps_deck_order_and_survives_clipboard_failure(self):
+        browser = self.browser(clean_template(), '#D2')
+        self.assertEqual(browser.eval('document.querySelector(":target").id'), 'D2')
+        self.assertTrue(browser.eval('document.querySelector(".copy-reply").disabled'))
         browser.eval("""window.writes = [];
             Object.defineProperty(navigator, 'clipboard', {configurable: true, value: {
-                writeText: text => { window.writes.push(text); return Promise.resolve(); }
+                writeText: async text => window.writes.push(text)
             }}); true""")
-        browser.eval('document.querySelector("#D1 h2").tabIndex = -1; document.querySelector("#D1 h2").focus(); true')
         browser.run('press', 'Tab')
-        self.assertEqual(browser.eval('document.activeElement.textContent'), 'Copy D1 answer A')
-        browser.run('press', 'Enter')
-        self.assertIn('Copied.', browser.eval('document.querySelector("#D1 .copy-status").textContent'))
+        self.assertTrue(browser.eval('document.activeElement.matches("#D2 input[type=radio]")'))
+        browser.run('press', 'ArrowRight')
+        self.assertEqual(browser.eval('document.getElementById("reply-text").value'), 'library-hours D2: B')
 
-        browser.eval('location.hash = "D2"; true')
-        self.assertEqual(browser.eval('document.querySelector(":target").id'), 'D2')
-        browser.run('focus', '#D2 .option:first-child button')
+        browser.eval('location.hash = "D1"; true')
+        self.assertEqual(browser.eval('document.querySelector(":target").id'), 'D1')
         browser.run('press', 'Tab')
-        self.assertEqual(browser.eval('document.activeElement.textContent'), 'Copy D2 answer B')
+        self.assertTrue(browser.eval('document.activeElement.matches("#D1 input[type=radio]")'))
         browser.run('press', 'Space')
-        self.assertEqual(browser.eval('window.writes'), ['library-hours D1: A', 'library-hours D2: B'])
+        both = 'library-hours D1: A\nlibrary-hours D2: B'
+        self.assertEqual(browser.eval('document.getElementById("reply-text").value'), both)
 
-        for clipboard in ("{writeText: () => Promise.reject(new Error('denied'))}", 'undefined'):
+        browser.run('focus', '#D1 .reply-jump')
+        browser.run('press', 'Enter')
+        self.assertEqual(browser.eval('document.activeElement.id'), 'reply')
+        browser.run('press', 'Tab')
+        browser.run('press', 'Tab')
+        self.assertTrue(browser.eval('document.activeElement.matches(".copy-reply")'))
+        browser.run('press', 'Enter')
+        self.assertEqual(browser.eval('window.writes'), [both])
+
+        browser.run('focus', '#D1 input:checked')
+        browser.run('press', 'ArrowRight')
+        changed = 'library-hours D1: B\nlibrary-hours D2: B'
+        self.assertEqual(browser.eval('document.getElementById("reply-text").value'), changed)
+        browser.run('focus', '#D1 .option:first-child button.copy-answer')
+        browser.run('press', 'Enter')
+        self.assertEqual(browser.eval('window.writes'), [both, 'library-hours D1: A'])
+        self.assertEqual(browser.eval('document.getElementById("reply-text").value'), changed)
+
+        browser.run('focus', '#D1 .clear-choice')
+        browser.run('press', 'Space')
+        partial = 'library-hours D2: B'
+        self.assertEqual(browser.eval('document.getElementById("reply-text").value'), partial)
+        browser.run('focus', '.copy-reply')
+        browser.run('press', 'Enter')
+        self.assertEqual(browser.eval('window.writes'), [both, 'library-hours D1: A', partial])
+
+        for clipboard in ("{writeText: () => Promise.reject(new Error('denied'))}", '{}', 'undefined'):
             with self.subTest(clipboard=clipboard):
                 browser.eval(f"Object.defineProperty(navigator, 'clipboard', {{value: {clipboard}}}); true")
-                browser.run('focus', '#D2 .option:nth-child(2) button')
+                browser.run('focus', '.copy-reply')
                 browser.run('press', 'Enter')
                 self.assertEqual(browser.eval("""(() => {
                     const field = document.activeElement;
                     const rect = field.getBoundingClientRect();
-                    return [field.matches('textarea[readonly]:not([hidden])'),
+                    return [field.matches('#reply-text[readonly]'),
                             rect.top >= 0 && rect.bottom <= innerHeight,
                             field.value.slice(field.selectionStart, field.selectionEnd)];
-                })()"""), [True, True, 'library-hours D2: B'])
+                })()"""), [True, True, partial])
 
     def test_missing_notice_and_policy_fail_preflight(self):
         html = clean_template()

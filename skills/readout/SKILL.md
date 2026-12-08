@@ -23,7 +23,7 @@ on verification where they affect the reader.
   for accessible SVG, tables and screenshots.
 - Present any decision the reader needs to answer with its options and
   consequences. Follow [choices](references/choices.md) for report-local IDs
-  and per-option answers the reader can paste into the originating chat.
+  and a combined reply the reader can paste into the originating chat.
 - Run `python3 <skill-dir>/scripts/check-render.py <deck.html> --out <scratch-dir>`.
   Inspect all captured sections at phone and desktop widths in light and
   dark. Fix broken geometry, navigation and links. Check the claims and
