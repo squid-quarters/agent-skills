@@ -1114,6 +1114,10 @@ def decision_copy_findings(browser, report_id, label, screenshot):
         if not chosen:
             return [f'{label}: the first option needs a focusable, initially unselected radio.']
         browser.run('press', 'Space')
+        browser.eval('document.getElementById("reply-toggle")?.focus(); true')
+        browser.run('press', 'Space')
+        if not browser.eval('!!document.querySelector("#reply:popover-open")'):
+            return [f'{label}: the Reply button did not open the reply by keyboard.']
         focused = browser.eval("""(() => {
             const copy = document.querySelector('.copy-reply');
             if (!copy) return false;
@@ -1148,6 +1152,9 @@ def decision_copy_findings(browser, report_id, label, screenshot):
             return [f'{label}: denied clipboard did not select the reply {expected!r} in the viewport.']
         if screenshot:
             browser.run('screenshot', str(screenshot))
+        browser.run('press', 'Escape')
+        if not browser.eval('!document.querySelector("#reply:popover-open") && document.activeElement.id === "reply-toggle"'):
+            return [f'{label}: Escape did not close the reply and return focus to its button.']
         return []
     finally:
         browser.eval('delete navigator.clipboard')

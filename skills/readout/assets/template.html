@@ -31,7 +31,8 @@ SOFTWARE.
 <title>Readout Template</title>
 <style>
 /* ---------------------------------------------------------------------------
-   Adjust the palette and layout to serve the reader. Keep focus visible.
+   Keep the house palette, type and controls. Compose each slide from the
+   blocks below and in references/layout.md.
    Every sample <section> below carries data-sample: write your own sections
    without it. The render check fails while any data-sample remains.
    --------------------------------------------------------------------------- */
@@ -80,7 +81,7 @@ h1 code, h2 code, h3 code, .big code { font: inherit; }
 /* Headlines are sentences, so they are set to be read, not shouted: a plain
    sentence of about twenty words fits in three lines at 1280 px. */
 h1, h2, h3 { font-family: var(--display); margin: 0; text-wrap: balance; }
-h1 { font-size: clamp(1.9rem, 3.7vw, 2.75rem); font-weight: 800; letter-spacing: -0.028em; line-height: 1.1; max-width: 34ch; }
+h1 { font-size: clamp(2rem, 4.2vw, 3.35rem); font-weight: 800; letter-spacing: -0.03em; line-height: 1.08; max-width: 30ch; }
 h2 { font-size: clamp(1.45rem, 2.7vw, 2.1rem); font-weight: 700; letter-spacing: -0.02em; line-height: 1.16; margin-bottom: 1.1rem; max-width: 40ch; }
 h3 { font-size: 1.3rem; letter-spacing: -0.015em; font-weight: 700; line-height: 1.15; }
 p { margin: 0 0 1rem; max-width: 68ch; }
@@ -107,23 +108,19 @@ p, li, dd, figcaption { text-wrap: pretty; }
 .bar[hidden] { display: none; }
 .skip { position: fixed; z-index: 11; top: 12px; left: 12px; padding: .5rem .85rem; background: var(--card); color: var(--ink); }
 .skip:not(:focus) { clip-path: inset(50%); width: 1px; height: 1px; padding: 0; overflow: hidden; white-space: nowrap; }
-.reader-question { margin: 0 0 1.1rem; font-size: 1.1rem; }
+.reader-question { margin: 0 0 1rem; font-size: 1rem; color: var(--ink-2); }
 /* top bar */
 .bar { position: fixed; top: 12px; right: 12px; z-index: 10; display: flex; gap: 8px; align-items: center; }
-.bar button { font: 600 .85rem var(--body); color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: .5rem .9rem; box-shadow: var(--shadow); cursor: pointer; }
-.bar button:hover { border-color: var(--coral); }
+.bar button { font: 650 .85rem var(--body); color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: .5rem .8rem; cursor: pointer; }
+.bar button:hover, body:has(.reply:popover-open) #reply-toggle { border-color: var(--accent-text); color: var(--accent-text); }
 .bar .nav { padding: .5rem .75rem; line-height: 1; }
 .bar svg { display: block; width: 14px; height: 14px; }
 
 /* answer slide */
-.s-answer { --bg: var(--accent); color: var(--accent-ink); border: 0; position: relative; overflow: hidden; }
-.s-answer .wrap { position: relative; }
-.s-answer h1 span { color: var(--pop); }
-.s-answer .lede { color: var(--accent-ink); margin-top: 1.4rem; }
-.meta { margin: 1.75rem 0 0; font-size: .95rem; color: var(--accent-ink); }
-.orb { position: absolute; border-radius: 50%; pointer-events: none; }
-.orb.a { width: 36vmax; height: 36vmax; right: -14vmax; top: -22vmax; background: var(--coral); }
-.orb.b { width: 20vmax; height: 20vmax; right: 16vmax; bottom: -9vmax; background: var(--pop); }
+.s-answer { --bg: var(--paper-2); }
+.s-answer h1 span, .s-answer .lede a { color: var(--accent-text); }
+.s-answer .lede { margin-top: 1.25rem; }
+.meta { margin: 1.75rem 0 0; font-size: .95rem; color: var(--ink-2); }
 
 /* comparison cards */
 .opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(255px, 1fr)); gap: 16px; margin-top: 1.75rem; }
@@ -227,18 +224,17 @@ p, li, dd, figcaption { text-wrap: pretty; }
 .decision { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-top: 1.5rem; counter-reset: option; }
 .decision:has(.option:nth-of-type(3)):not(:has(.option:nth-of-type(4))) { grid-template-columns: repeat(3, 1fr); }
 .decision::before { content: attr(data-id); grid-column: 1 / -1; justify-self: start; font: 800 1.05rem var(--display); letter-spacing: -0.01em; padding: .2rem .7rem; border-radius: 8px; background: var(--ink); color: var(--paper); }
-.option { counter-increment: option; display: flex; flex-direction: column; gap: .55rem; background: var(--card); color: var(--ink); border-radius: 18px; padding: 1.25rem 1.4rem 1.2rem; box-shadow: 0 0 0 1px var(--line); min-width: 0; }
-.option.rec { box-shadow: 0 0 0 2px var(--accent-text); }
+.option { counter-increment: option; display: flex; flex-direction: column; gap: .55rem; background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 14px; padding: 1.25rem 1.4rem 1.2rem; min-width: 0; }
 .option h3 { position: relative; padding-left: 2.65rem; min-height: 2rem; padding-top: .2rem; }
 .option h3::before { content: counter(option, upper-alpha); position: absolute; left: 0; top: 0; width: 2rem; height: 2rem; border-radius: 50%; display: grid; place-items: center; font-size: 1.05rem; line-height: 1; background: var(--paper-2); color: var(--ink); }
 .option p { margin: 0; font-size: 1rem; color: var(--ink-2); }
 .option .costs { margin-top: auto; padding-top: .3rem; color: var(--ink); }
 .option .costs::before { content: "Costs: "; font-weight: 700; }
-.option.rec .flag { background: var(--accent); color: var(--accent-ink); }
+.option.rec .flag { background: var(--accent-soft); color: var(--accent-text); }
 
 .choose { align-self: start; display: inline-flex; gap: .55rem; align-items: center; min-height: 44px; font-weight: 700; cursor: pointer; }
 .choose input { accent-color: var(--accent-text); inline-size: 1.05rem; block-size: 1.05rem; margin: 0; }
-.option:has(.choose input:checked) { background: var(--accent-soft); box-shadow: 0 0 0 2px var(--accent-text); }
+.option:has(.choose input:checked) { background: var(--accent-soft); border-color: var(--accent-text); }
 .decision-actions { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; margin-top: .65rem; align-items: center; }
 .copy-answer, .clear-choice, .reply-jump, .copy-reply { min-height: 44px; font: 650 .9rem var(--body); }
 .copy-answer, .clear-choice, .reply-jump { align-self: start; padding: 0; border: 0; background: transparent; color: var(--ink-2); text-decoration: underline; text-underline-offset: .2em; cursor: pointer; }
@@ -249,8 +245,12 @@ p, li, dd, figcaption { text-wrap: pretty; }
 .copy-status:not(:empty) { font-size: .875rem; color: var(--ink-2); }
 .copy-status:empty { position: absolute; }
 .copy-value { box-sizing: border-box; width: 100%; min-width: 0; padding: .45rem .55rem; font: inherit; color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 6px; resize: vertical; }
-.reply { margin: 1.5rem 16px max(1.5rem, calc(100svh - 22rem)); padding: 1.25rem; border: 1px solid var(--line); border-radius: 14px; color: var(--ink); background: var(--card); scroll-margin-block-start: 1rem; }
-.reply h2 { margin: 0 0 .4rem; font: 750 1.2rem var(--body); }
+.reply { display: none; position: fixed; inset: 4.25rem 1rem auto auto; margin: 0; width: min(23rem, calc(100% - 2rem)); max-height: calc(100dvh - 5.25rem); padding: 1rem 1.25rem; border: 1px solid var(--line); border-radius: 14px; color: var(--ink); background: var(--card); overflow: auto; overscroll-behavior: contain; }
+.reply:popover-open { display: block; }
+.reply-header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .25rem .75rem; }
+.reply h2 { margin: 0; font: 750 1.2rem var(--body); }
+.reply-close { min-height: 44px; border: 0; padding: 0 .25rem; background: none; color: var(--ink-2); font: 650 .9rem var(--body); text-decoration: underline; text-underline-offset: .2em; cursor: pointer; }
+.reply-close:hover { color: var(--accent-text); }
 .reply p { margin: 0 0 .7rem; font-size: .9rem; color: var(--ink-2); }
 .reply label { display: block; margin-bottom: .3rem; font-size: .85rem; font-weight: 650; }
 .reply .copy-value { display: block; font: .85rem/1.6 var(--mono); }
@@ -258,10 +258,6 @@ p, li, dd, figcaption { text-wrap: pretty; }
 .copy-reply:hover:not(:disabled) { text-decoration: underline; }
 .copy-reply:disabled { background: var(--paper-2); color: var(--ink-2); cursor: default; }
 .reply .copy-status { display: block; margin-top: .45rem; }
-@media (min-width: 72rem) and (min-height: 34rem) {
-  .report-layout:has(.reply:not([hidden])) { display: grid; grid-template-columns: minmax(0, 1fr) 18rem; }
-  .reply { align-self: start; position: sticky; top: 4.5rem; margin: 4.5rem 16px 1.5rem 0; max-height: calc(100svh - 5.5rem); overflow: auto; }
-}
 
 /* provenance tags: put one where the claim sits */
 .tag { display: inline-block; font-size: .72rem; font-weight: 700; line-height: 1; padding: .22rem .5rem; border-radius: 999px; white-space: nowrap; vertical-align: .12em; margin-left: .15rem; background: var(--good-soft); color: var(--good); }
@@ -295,24 +291,18 @@ p, li, dd, figcaption { text-wrap: pretty; }
   .table tr.pick { margin: .4rem 0; background: var(--accent-soft); border: 0; border-radius: 10px; }
 }
 @media (max-width: 520px) {
-  .orb.a { width: 30vmax; height: 30vmax; right: -17vmax; top: -19vmax; }
-  .orb.b { width: 16vmax; height: 16vmax; right: -4vmax; bottom: -8vmax; }
   .bar { position: absolute; }  /* on a phone it stays on the first slide, clear of the text */
   .bar .nav { display: none; }
+  .bar button { min-height: 44px; }
   .option, .chart, .panel { padding: 1.1rem 1rem; }
   .chart text { font-size: 14px; }
   .say { font-size: 1.0625rem; }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .orb.a { animation: drift 18s ease-in-out infinite alternate; }
-  @keyframes drift { to { transform: translate(-3vmax, 4vmax) scale(1.05); } }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 @media print {
   :root, :root[data-theme="dark"] { color-scheme: light; }
   .slide { min-height: auto; break-after: page; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
-  .bar, .copy-answer, .copy-status, .copy-value, .decision-actions, .choose, .reply { display: none; }
-  .report-layout:has(.reply:not([hidden])) { display: block; }
+  .bar, .copy-answer, .copy-status, .copy-value, .decision-actions, .choose, .reply:popover-open { display: none; }
   .diagram .frame { overflow-x: visible; }
   .diagram.wide svg { min-width: 0; }
 }
@@ -325,13 +315,13 @@ p, li, dd, figcaption { text-wrap: pretty; }
   <button class="nav" id="prev" type="button" aria-label="Previous slide"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg></button>
   <button class="nav" id="next" type="button" aria-label="Next slide"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg></button>
   <button id="theme" type="button" aria-label="Switch between light and dark">Light / dark</button>
+  <button id="reply-toggle" type="button" popovertarget="reply" hidden>Reply</button>
 </div>
 
 <svg class="dg-defs" aria-hidden="true" focusable="false"><defs>
   <marker id="dg-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z"/></marker>
 </defs></svg>
 
-<div class="report-layout">
 <main id="report" tabindex="-1" data-report-id="library-hours">
 <!-- Replace the sample sections and the tab title. The embedded source is
      original synthetic evidence. Keep citations next to the claims they support. -->
@@ -417,15 +407,17 @@ p, li, dd, figcaption { text-wrap: pretty; }
 </section>
 
 </main>
-<aside class="reply" id="reply" tabindex="-1" aria-labelledby="reply-title" hidden>
-  <h2 id="reply-title">Your reply</h2>
+<aside class="reply" id="reply" popover="auto" role="dialog" aria-labelledby="reply-title">
+  <div class="reply-header">
+    <h2 id="reply-title">Your reply</h2>
+    <button class="reply-close" type="button" popovertarget="reply" popovertargetaction="hide" autofocus>Close</button>
+  </div>
   <p id="reply-progress" role="status">Choose an option on a decision slide to start your reply.</p>
   <label for="reply-text">Reply text</label>
   <textarea class="copy-value" id="reply-text" rows="4" readonly></textarea>
   <button class="copy-reply" type="button" disabled>Copy reply</button>
   <span class="copy-status" role="status"></span>
 </aside>
-</div>
 
 <script>
 (function () {
@@ -484,7 +476,7 @@ p, li, dd, figcaption { text-wrap: pretty; }
   document.getElementById('next').addEventListener('click', function () { step(1); });
   document.addEventListener('keydown', function (e) {
     if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
-    if (e.target.closest && e.target.closest('input, textarea, select, [contenteditable], .diagram .frame')) return;
+    if (e.target.closest && e.target.closest('input, textarea, select, [contenteditable], .diagram .frame, .reply')) return;
     if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); step(1); }
     else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); step(-1); }
   });
@@ -501,13 +493,25 @@ p, li, dd, figcaption { text-wrap: pretty; }
   var progress = document.getElementById('reply-progress');
   var copyReply = reply.querySelector('.copy-reply');
   var replyStatus = reply.querySelector('.copy-status');
-  reply.hidden = false;
+  var canOpenReply = typeof reply.showPopover === 'function';
+  document.getElementById('reply-toggle').hidden = !canOpenReply;
+  var replyInvoker;
+  reply.addEventListener('beforetoggle', function (event) {
+    if (event.newState === 'open') replyInvoker = event.source || document.activeElement;
+  });
+  reply.addEventListener('keydown', function (event) {
+    if (event.key !== 'Escape' || event.defaultPrevented) return;
+    // A selected fallback field can leave focus on the page after native dismissal.
+    event.preventDefault();
+    reply.hidePopover();
+    replyInvoker?.focus({preventScroll: true});
+  });
 
   function updateReply() {
     replyText.value = decisions.map(function (decision) { return picks.get(decision); }).filter(Boolean).join('\n');
     copyReply.disabled = !picks.size;
     progress.textContent = picks.size
-      ? picks.size + ' of ' + decisions.length + ' answered. Paste your reply into the originating chat.'
+      ? picks.size + ' of ' + decisions.length + ' answered.'
       : 'Choose an option on a decision slide to start your reply.';
     replyStatus.textContent = '';
   }
@@ -544,18 +548,15 @@ p, li, dd, figcaption { text-wrap: pretty; }
     clear.className = 'clear-choice';
     clear.textContent = 'Clear ' + id;
     clear.disabled = true;
-    var jump = document.createElement('a');
-    jump.className = 'reply-jump';
-    jump.href = '#reply';
-    jump.textContent = 'Go to your reply';
-    jump.addEventListener('click', function (event) {
-      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      event.preventDefault();
-      reply.focus({preventScroll: true});
-      var block = getComputedStyle(reply).position === 'sticky' ? 'nearest' : 'start';
-      reply.scrollIntoView({block: block, behavior: 'instant'});
-    });
-    actions.append(clear, jump);
+    actions.append(clear);
+    if (canOpenReply) {
+      var open = document.createElement('button');
+      open.type = 'button';
+      open.className = 'reply-jump';
+      open.setAttribute('popovertarget', 'reply');
+      open.textContent = 'Review reply';
+      actions.append(open);
+    }
     decision.after(actions);
     clear.addEventListener('click', function () {
       var chosen = decision.querySelector('input:checked');

@@ -2,6 +2,12 @@
 
 ## Sections
 
+Keep the template's paper surfaces, light and dark palettes, type and spacing.
+Use the accent for actions, selections and the part of a figure that matters.
+Fill the cover with the reader's question and the answer. Give each later slide
+one main point. Use the explainer, diagram, table, evidence and decision blocks
+where they make that point easier to understand.
+
 Use a semantic `main`, a single `h1`, and a heading for each slide-sized
 `section.slide`. Put prose or a figure in `.wrap`. Use `.split` for a figure
 beside prose that stacks on narrow screens. Keep tables semantic with column
@@ -10,9 +16,12 @@ a `data-label` matching its column header so its meaning survives without
 JavaScript. The template fills missing labels for enhanced viewing.
 
 Keep the skip link, visible keyboard focus, native scrolling and readable
-light and dark palettes. Use inline CSS, script and SVG. Embedded data images
-are available when essential. Keep the template’s resource policy. A source
-link can navigate to a public URL if the reader chooses to open it.
+light and dark palettes. Keep the reply closed until the reader asks for it.
+Use inline CSS, script and SVG. Embed a custom illustration only if it helps
+explain the subject. Use brief motion only to show a sequence, state change
+or cause, keep a static equivalent and respect reduced motion. Keep the
+template’s resource policy. A source link can navigate to a public URL if
+the reader chooses to open it.
 
 ## Figures
 
@@ -42,8 +51,9 @@ runtime. It checks the retained MIT notice and early offline policy, looks
 for hidden report sections, and uses real Tab input to check that focus
 reaches the skip link first and the theme button near the report entry.
 For decisions, it intercepts both the first option's clipboard write and the
-partial reply copied after a keyboard selection. It checks the selectable
-reply field on a simulated refusal at both widths.
+partial reply copied after a keyboard selection. It checks that Reply opens
+by keyboard, the text stays selectable on refusal, and Escape closes the
+popover and restores focus at both widths.
 Exit status 0 indicates the configured checks passed, 1 indicates
 findings, and 2 indicates the check could not run. `--no-screenshots` is for
 a quick rerun. The checker uses its own browser session and closes it.

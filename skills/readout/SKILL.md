@@ -15,7 +15,8 @@ on verification where they affect the reader.
 - Copy the [HTML template](assets/template.html) into the report's output
   location. Replace its tab title and sample sections. Keep the template
   notice in the HTML. Use one finding per
-  section and choose a length, palette and layout appropriate to the reader.
+  section and choose the blocks and length appropriate to the reader. Keep
+  the template’s palette, type hierarchy, spacing and navigation.
   Keep the meaning in semantic HTML and inline figures. Source links may point
   online. The file itself must render offline without fetching any assets.
 - Draw a mechanism, branch or boundary when a picture helps the reader

@@ -765,6 +765,7 @@ class RenderTests(unittest.TestCase):
     def test_combined_reply_keeps_deck_order_and_survives_clipboard_failure(self):
         browser = self.browser(clean_template(), '#D2')
         self.assertEqual(browser.eval('document.querySelector(":target").id'), 'D2')
+        self.assertFalse(browser.eval('document.querySelector("#reply").matches(":popover-open")'))
         self.assertTrue(browser.eval('document.querySelector(".copy-reply").disabled'))
         browser.eval("""window.writes = [];
             Object.defineProperty(navigator, 'clipboard', {configurable: true, value: {
@@ -785,12 +786,15 @@ class RenderTests(unittest.TestCase):
 
         browser.run('focus', '#D1 .reply-jump')
         browser.run('press', 'Enter')
-        self.assertEqual(browser.eval('document.activeElement.id'), 'reply')
+        self.assertTrue(browser.eval('document.activeElement.matches(".reply-close")'))
         browser.run('press', 'Tab')
         browser.run('press', 'Tab')
         self.assertTrue(browser.eval('document.activeElement.matches(".copy-reply")'))
         browser.run('press', 'Enter')
         self.assertEqual(browser.eval('window.writes'), [both])
+        browser.run('press', 'Escape')
+        self.assertTrue(browser.eval('document.activeElement.matches("#D1 .reply-jump")'))
+        self.assertFalse(browser.eval('document.querySelector("#reply").matches(":popover-open")'))
 
         browser.run('focus', '#D1 input:checked')
         browser.run('press', 'ArrowRight')
@@ -805,6 +809,8 @@ class RenderTests(unittest.TestCase):
         browser.run('press', 'Space')
         partial = 'library-hours D2: B'
         self.assertEqual(browser.eval('document.getElementById("reply-text").value'), partial)
+        browser.run('focus', '#D1 .reply-jump')
+        browser.run('press', 'Space')
         browser.run('focus', '.copy-reply')
         browser.run('press', 'Enter')
         self.assertEqual(browser.eval('window.writes'), [both, 'library-hours D1: A', partial])
@@ -821,6 +827,14 @@ class RenderTests(unittest.TestCase):
                             rect.top >= 0 && rect.bottom <= innerHeight,
                             field.value.slice(field.selectionStart, field.selectionEnd)];
                 })()"""), [True, True, partial])
+        browser.run('press', 'Escape')
+        self.assertFalse(browser.eval('document.querySelector("#reply").matches(":popover-open")'))
+        self.assertTrue(browser.eval('document.activeElement.matches("#D1 .reply-jump")'))
+        browser.run('press', 'Enter')
+        browser.run('focus', '.reply-close')
+        browser.run('press', 'Enter')
+        self.assertFalse(browser.eval('document.querySelector("#reply").matches(":popover-open")'))
+        self.assertTrue(browser.eval('document.activeElement.matches("#D1 .reply-jump")'))
 
     def test_missing_notice_and_policy_fail_preflight(self):
         html = clean_template()

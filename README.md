@@ -68,8 +68,8 @@ python3 -B "$dest/scripts/check-render.py" "$stage/sample.html" \
   --strict-copy --out "$stage/screenshots"
 ```
 
-Inspect the desktop and phone captures in both themes. Choose answers and use
-**Copy reply** to copy the visible lines, such as `library-hours D1: A`,
+Inspect the desktop and phone captures in both themes. Choose answers, open
+**Reply**, and use **Copy reply** to copy the visible lines, such as `library-hours D1: A`,
 for the originating chat. With clipboard access denied, select the text in
 the reply field and copy it by hand. See the
 [layout guide](skills/readout/references/layout.md) for manual checks.
