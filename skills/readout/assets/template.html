@@ -69,7 +69,7 @@ html { scroll-behavior: smooth; scrollbar-color: var(--accent-text) var(--paper-
 body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--body); font-size: 1.0625rem; line-height: 1.55; overflow-wrap: break-word; -webkit-font-smoothing: antialiased; }
 ::selection { background: var(--pop); color: var(--pop-ink); }
 a { color: inherit; text-underline-offset: .2em; text-decoration-thickness: 1px; }
-a:focus-visible, button:focus-visible { outline: 3px solid var(--coral); outline-offset: 3px; border-radius: 4px; }
+a:focus-visible, button:focus-visible, .copy-value:focus-visible { outline: 3px solid var(--coral); outline-offset: 3px; border-radius: 4px; }
 code { font-family: var(--mono); font-size: .9em; overflow-wrap: anywhere; }
 h1 code, h2 code, h3 code, .big code { font: inherit; }
 .num { font-variant-numeric: tabular-nums; }
@@ -108,10 +108,6 @@ p, li, dd, figcaption { text-wrap: pretty; }
 .skip { position: fixed; z-index: 11; top: 12px; left: 12px; padding: .5rem .85rem; background: var(--card); color: var(--ink); }
 .skip:not(:focus) { clip-path: inset(50%); width: 1px; height: 1px; padding: 0; overflow: hidden; white-space: nowrap; }
 .reader-question { margin: 0 0 1.1rem; font-size: 1.1rem; }
-.draft-label { font-size: .82rem; font-weight: 700; }
-.open-choice { margin-top: 1.5rem; }
-.open-choice dt { font-weight: 700; }
-.open-choice dd { margin: 0 0 .8rem; }
 /* top bar */
 .bar { position: fixed; top: 12px; right: 12px; z-index: 10; display: flex; gap: 8px; align-items: center; }
 .bar button { font: 600 .85rem var(--body); color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: .5rem .9rem; box-shadow: var(--shadow); cursor: pointer; }
@@ -231,9 +227,7 @@ p, li, dd, figcaption { text-wrap: pretty; }
 .decision { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-top: 1.5rem; counter-reset: option; }
 .decision:has(.option:nth-of-type(3)):not(:has(.option:nth-of-type(4))) { grid-template-columns: repeat(3, 1fr); }
 .decision::before { content: attr(data-id); grid-column: 1 / -1; justify-self: start; font: 800 1.05rem var(--display); letter-spacing: -0.01em; padding: .2rem .7rem; border-radius: 8px; background: var(--ink); color: var(--paper); }
-.option { counter-increment: option; display: flex; flex-direction: column; gap: .55rem; background: var(--card); color: var(--ink); border-radius: 18px; padding: 1.25rem 1.4rem 1.2rem; box-shadow: 0 0 0 1px var(--line); cursor: pointer; }
-.option:hover { box-shadow: 0 0 0 2px var(--ink-2); }
-.option:focus-visible { outline: 3px solid var(--coral); outline-offset: 3px; }
+.option { counter-increment: option; display: flex; flex-direction: column; gap: .55rem; background: var(--card); color: var(--ink); border-radius: 18px; padding: 1.25rem 1.4rem 1.2rem; box-shadow: 0 0 0 1px var(--line); min-width: 0; }
 .option.rec { box-shadow: 0 0 0 2px var(--accent-text); }
 .option h3 { position: relative; padding-left: 2.65rem; min-height: 2rem; padding-top: .2rem; }
 .option h3::before { content: counter(option, upper-alpha); position: absolute; left: 0; top: 0; width: 2rem; height: 2rem; border-radius: 50%; display: grid; place-items: center; font-size: 1.05rem; line-height: 1; background: var(--paper-2); color: var(--ink); }
@@ -241,20 +235,13 @@ p, li, dd, figcaption { text-wrap: pretty; }
 .option .costs { margin-top: auto; padding-top: .3rem; color: var(--ink); }
 .option .costs::before { content: "Costs: "; font-weight: 700; }
 .option.rec .flag { background: var(--accent); color: var(--accent-ink); }
-.option[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); box-shadow: var(--shadow); }
-.option[aria-pressed="true"] p, .option[aria-pressed="true"] .costs { color: var(--accent-ink); }
-.option[aria-pressed="true"] h3::before, .option[aria-pressed="true"] .flag { background: var(--pop); color: var(--pop-ink); }
-.dnote { grid-column: 1 / -1; display: flex; gap: .7rem; align-items: center; font-size: .92rem; font-weight: 600; color: var(--ink-2); }
-.dnote input { flex: 1; min-width: 0; font: 400 1rem var(--body); color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: .6rem .8rem; }
-.dnote input::placeholder { color: var(--ink-2); opacity: 1; }
-.dnote input:focus-visible { outline: 3px solid var(--coral); outline-offset: 2px; }
 
-/* answer bar: appears once something is picked, and builds the line to paste back */
-.answers { position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 10; max-width: 760px; margin: 0 auto; display: flex; gap: .75rem; align-items: center; background: #17142c; color: #f4efe6; border-radius: 14px; padding: .55rem .55rem .55rem 1rem; box-shadow: 0 10px 30px -10px rgba(0,0,0,.6); }
-.answers[hidden] { display: none; }
-.answers output { flex: 1; min-width: 0; font-size: .95rem; line-height: 1.4; overflow-wrap: anywhere; max-height: 5.6em; overflow-y: auto; font-variant-numeric: tabular-nums; }
-.answers button { flex: none; min-height: 44px; font: 700 .9rem var(--body); color: var(--pop-ink); background: var(--pop); border: 0; border-radius: 10px; padding: .55rem 1rem; cursor: pointer; }
-body.answering { padding-bottom: 5.5rem; }
+.copy-answer { align-self: start; min-height: 44px; padding: .5rem .85rem; font: 700 .9rem var(--body); color: var(--ink); background: var(--paper-2); border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
+.copy-answer:hover { border-color: var(--accent-text); }
+.copy-answer, .copy-value { scroll-margin-block: 4rem 1rem; }
+.copy-status:not(:empty) { font-size: .875rem; color: var(--ink-2); }
+.copy-status:empty { position: absolute; }
+.copy-value { box-sizing: border-box; width: 100%; min-width: 0; padding: .45rem .55rem; font: inherit; color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 6px; resize: vertical; }
 
 /* provenance tags: put one where the claim sits */
 .tag { display: inline-block; font-size: .72rem; font-weight: 700; line-height: 1; padding: .22rem .5rem; border-radius: 999px; white-space: nowrap; vertical-align: .12em; margin-left: .15rem; background: var(--good-soft); color: var(--good); }
@@ -293,7 +280,6 @@ body.answering { padding-bottom: 5.5rem; }
   .bar { position: absolute; }  /* on a phone it stays on the first slide, clear of the text */
   .bar .nav { display: none; }
   .option, .chart, .panel { padding: 1.1rem 1rem; }
-  .dnote { flex-direction: column; align-items: stretch; gap: .35rem; }
   .chart text { font-size: 14px; }
   .say { font-size: 1.0625rem; }
 }
@@ -305,7 +291,7 @@ body.answering { padding-bottom: 5.5rem; }
 @media print {
   :root, :root[data-theme="dark"] { color-scheme: light; }
   .slide { min-height: auto; break-after: page; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
-  .bar, .answers, .dnote { display: none; }
+  .bar, .copy-answer, .copy-status, .copy-value { display: none; }
   .diagram .frame { overflow-x: visible; }
   .diagram.wide svg { min-width: 0; }
 }
@@ -324,7 +310,7 @@ body.answering { padding-bottom: 5.5rem; }
   <marker id="dg-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z"/></marker>
 </defs></svg>
 
-<main id="report" tabindex="-1">
+<main id="report" tabindex="-1" data-report-id="library-hours">
 <!-- Replace the sample sections and the tab title. The embedded source is
      original synthetic evidence. Keep citations next to the claims they support. -->
 <section class="slide s-answer" aria-labelledby="answer" data-sample>
@@ -363,17 +349,38 @@ body.answering { padding-bottom: 5.5rem; }
   </div>
 </section>
 
-<section class="slide s-tint" aria-labelledby="sign" data-sample>
+<section class="slide s-tint" id="D1" aria-labelledby="sign" data-sample>
   <div class="wrap">
     <h2 id="sign">Where should the library post the return instructions?</h2>
-    <div class="open-choice">
-      <p class="say">The library can put a sign where readers first look for help. The placement determines who sees it after closing.</p>
-      <dl>
-        <dt>By the return slot (recommended)</dt>
-        <dd>Readers can see it after closing. The library needs a weatherproof sign.</dd>
-        <dt>At the desk</dt>
-        <dd>Staff can point to it during opening hours. Readers outside cannot see it.</dd>
-      </dl>
+    <p class="say">Choose an option, then paste the copied answer into the chat where you received this report.</p>
+    <div class="decision" data-id="D1">
+      <div class="option rec">
+        <span class="flag">Recommended</span>
+        <h3>By the return slot</h3>
+        <p class="costs">Readers can see it after closing. The library needs a weatherproof sign.</p>
+      </div>
+      <div class="option">
+        <h3>At the desk</h3>
+        <p class="costs">Staff can point to it during opening hours. Readers outside cannot see it.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="slide" id="D2" aria-labelledby="receipt" data-sample>
+  <div class="wrap">
+    <h2 id="receipt">How should the desk issue receipts?</h2>
+    <p class="say">Choose an option, then paste the copied answer into the chat where you received this report.</p>
+    <div class="decision" data-id="D2">
+      <div class="option">
+        <h3>Print a slip</h3>
+        <p class="costs">Readers leave with proof. Staff need to restock the printer.</p>
+      </div>
+      <div class="option rec">
+        <span class="flag">Recommended</span>
+        <h3>Offer a stamped return card</h3>
+        <p class="costs">The desk can issue proof during an outage. Staff need to keep blank cards on hand.</p>
+      </div>
     </div>
   </div>
 </section>
@@ -387,12 +394,6 @@ body.answering { padding-bottom: 5.5rem; }
   </div>
 </section>
 
-<!-- Keep the draft bar hidden. It is used only with a tracked choice. -->
-<div class="answers" id="answers" hidden>
-  <span class="draft-label">Draft</span>
-  <output id="answer-line" aria-label="Draft response"></output>
-  <button id="copy" type="button">Copy draft</button>
-</div>
 </main>
 
 <script>
@@ -457,66 +458,51 @@ body.answering { padding-bottom: 5.5rem; }
     else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); step(-1); }
   });
 
-  // Decisions: pick an option, add a note. The bar builds one line from whatever is
-  // picked so far, such as "D41 B; D43 A (note: ask Sam first)", to paste into chat.
-  // Nothing leaves the page; picks are kept in this browser only.
-  var decisions = Array.prototype.slice.call(document.querySelectorAll('.decision[data-id]'));
-  var bar = document.getElementById('answers'), line = document.getElementById('answer-line'), copy = document.getElementById('copy');
-  if (!decisions.length || !bar || !line || !copy) return;
-  // Picks are kept under a stamp of each decision's slide, so a changed question or option starts clean.
-  var stamp = 5381, text = decisions.map(function (d) { return d.getAttribute('data-id') + (d.closest('.slide') || d).textContent; }).join('|');
-  for (var i = 0; i < text.length; i++) stamp = (stamp * 33 + text.charCodeAt(i)) >>> 0;
-  var store = 'readout-picks:' + location.pathname + ':' + stamp.toString(36), picks = Object.create(null);
-  try { Object.assign(picks, JSON.parse(localStorage.getItem(store))); } catch (e) {}
+  // The answer names this report, the decision fragment and the requested option.
+  var reportId = document.getElementById('report').getAttribute('data-report-id');
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(reportId || '') || reportId.length > 32) return;
 
-  function render() {
-    var parts = [];
-    decisions.forEach(function (d) {
-      var p = picks[d.getAttribute('data-id')] || {};
-      if (!p.pick && !p.note) return;
-      parts.push(d.getAttribute('data-id') + (p.pick ? ' ' + p.pick : '') + (p.note ? ' (note: ' + p.note + ')' : ''));
+  document.querySelectorAll('.decision[data-id]').forEach(function (decision) {
+    var id = decision.getAttribute('data-id');
+    decision.setAttribute('role', 'group');
+    decision.setAttribute('aria-label', 'Decision ' + id);
+
+    decision.querySelectorAll(':scope > .option').forEach(function (option, index) {
+      var letter = String.fromCharCode(65 + index);
+      var answer = reportId + ' ' + id + ': ' + letter;
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'copy-answer';
+      button.textContent = 'Copy ' + id + ' answer ' + letter;
+      var status = document.createElement('span');
+      status.className = 'copy-status';
+      status.setAttribute('role', 'status');
+      var value = document.createElement('textarea');
+      value.className = 'copy-value';
+      value.rows = 2;
+      value.readOnly = true;
+      value.hidden = true;
+      value.setAttribute('aria-label', 'Answer for ' + id + ' option ' + letter);
+      value.value = answer;
+      option.append(button, status, value);
+
+      button.addEventListener('click', async function () {
+        try {
+          await navigator.clipboard.writeText(answer);
+          value.hidden = true;
+          status.textContent = 'Copied. Paste the answer into the originating chat.';
+        } catch {
+          value.hidden = false;
+          status.textContent = 'Copy the answer below, then paste it into the originating chat.';
+          // A delayed permission result must not pull focus back from another option.
+          if (document.activeElement === button) {
+            value.focus({preventScroll: true});
+            value.select();
+            value.scrollIntoView({block: 'nearest', behavior: 'instant'});
+          }
+        }
+      });
     });
-    line.textContent = parts.join('; ');
-    bar.hidden = !parts.length;
-    document.body.classList.toggle('answering', parts.length > 0);
-    try { localStorage.setItem(store, JSON.stringify(picks)); } catch (e) {}
-  }
-
-  decisions.forEach(function (d) {
-    var id = d.getAttribute('data-id'), mine = picks[id] = picks[id] || {};
-    var options = Array.prototype.slice.call(d.querySelectorAll('.option'));
-    d.setAttribute('role', 'group');
-    d.setAttribute('aria-label', 'Decision ' + id);
-    function show() { options.forEach(function (o, n) { o.setAttribute('aria-pressed', String(mine.pick === String.fromCharCode(65 + n))); }); }
-    options.forEach(function (o, n) {
-      var letter = String.fromCharCode(65 + n);
-      o.setAttribute('role', 'button');  // a toggle: Tab reaches it, Enter or Space picks it, arrows still move slides
-      o.setAttribute('tabindex', '0');
-      function choose() { mine.pick = mine.pick === letter ? '' : letter; show(); render(); }  // a second click takes the pick back
-      o.addEventListener('click', function (e) { if (!e.target.closest('a')) choose(); });
-      o.addEventListener('keydown', function (e) { if (e.target === o && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); choose(); } });
-    });
-    var label = document.createElement('label'), input = document.createElement('input');
-    label.className = 'dnote';
-    label.appendChild(document.createElement('span')).textContent = 'Note on ' + id;
-    input.type = 'text'; input.maxLength = 160; input.placeholder = 'Optional'; input.value = mine.note || '';
-    input.addEventListener('input', function () { mine.note = input.value.replace(/\s+/g, ' ').trim(); render(); });
-    label.appendChild(input);
-    d.appendChild(label);
-    show();
-  });
-  render();
-
-  copy.addEventListener('click', function () {
-    function done(label) { copy.textContent = label; setTimeout(function () { copy.textContent = 'Copy draft'; }, 1600); }
-    function select() {  // where the clipboard is closed to a local file: leave the line selected
-      var range = document.createRange(), sel = getSelection(), ok = false;
-      range.selectNodeContents(line); sel.removeAllRanges(); sel.addRange(range);
-      try { ok = document.execCommand('copy'); } catch (e) {}
-      done(ok ? 'Copied' : 'Selected');
-    }
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(line.textContent).then(function () { done('Copied'); }, select);
-    else select();
   });
 })();
 </script>

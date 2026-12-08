@@ -6,8 +6,8 @@ guides, and a browser checker. Readers only need a browser.
 
 ## Install Readout in a Codex project
 
-Choose a full commit SHA from this repository that contains
-`skills/readout/SKILL.md`. From the consumer project root, set `pin` to
+Use the full verified commit SHA from the
+[release record](CHANGELOG.md). From the consumer project root, set `pin` to
 that SHA and run this block. It extracts the complete skill directly from the
 pinned Git tree, including both MIT notices and the executable checker.
 [Agent Skills format](https://agentskills.io/specification)
@@ -32,8 +32,10 @@ dest="$project/.agents/skills/readout"
 
 Continue after the staging block succeeds. Check for an existing Readout
 installation or another `readout` in the skill picker. For an update, move
-the existing `"$dest"` directory to `"$stage/previous"` and keep its prior
-full SHA there too. Keep staging and backups outside skill discovery.
+the existing `"$dest"` directory to `"$stage/previous"` and save its prior
+full SHA in the sibling file `"$stage/previous.pin"`. Keep that file outside
+the backup directory so the restored directory matches the pinned tree.
+Keep staging and backups outside skill discovery.
 Install the complete staged directory with the following commands.
 
 ```sh
@@ -48,7 +50,8 @@ check below. Record the new pin after both checks pass.
 
 ## Smoke check the installed copy
 
-The automated checker needs Python 3 and the `agent-browser` CLI with Chromium.
+Use Python 3.12.2 and the `agent-browser` CLI with Chromium for the tested
+checker setup.
 If you need a browser setup, install [agent-browser](https://github.com/vercel-labs/agent-browser)
 with `npm install -g agent-browser@0.26.0` and run `agent-browser install`.
 The installer can select a newer browser over time.
@@ -65,14 +68,18 @@ python3 -B "$dest/scripts/check-render.py" "$stage/sample.html" \
   --strict-copy --out "$stage/screenshots"
 ```
 
-Inspect the desktop and phone captures in both themes. See the
+Inspect the desktop and phone captures in both themes. Use the report's
+decision buttons to copy an answer such as `library-hours D1: A` for the
+originating chat. With clipboard access denied, copy it from the revealed
+answer field. See the
 [layout guide](skills/readout/references/layout.md) for manual checks.
 
 ## Recover from a failed install or update
 
 If discovery or the smoke check fails after an update, close the Codex
 session, move the failed directory from `"$dest"` to `"$stage/failed"`, and
-move `"$stage/previous"` back to `"$dest"`. Keep the prior pin. Compare the
+move `"$stage/previous"` back to `"$dest"`. Recover the prior SHA from
+`"$stage/previous.pin"`. Compare the
 restored directory against an extraction from that pin, including the
 checker’s executable mode. Start a fresh Codex session to confirm discovery
 at the expected path and repeat the smoke check. For a failed first install,

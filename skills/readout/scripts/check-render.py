@@ -24,17 +24,15 @@ diagram on it. A slide also fails when it is a page of prose: over 150 words of 
 table cells included, or over 90 beside a diagram or chart (a decision slide and the sources
 are left alone).
 
-A decision block must have a real id, two or more options, one of them recommended and each
-with its cost, and its answer bar must build the right line and fit the screen. A placeholder
-id fails, and --no-copy does not skip it, because the reader cannot answer a decision that has
-no id: on a decision block any stand-in (D?1, D?, ?, TBD, TBD-1, D-TODO, DX), and in the text of a slide
-the D? form (D?1, D??, "D?" mid-sentence), since a word like TBD in a sentence is ordinary. It notes, without
-failing, each slide taller than the 1280 px window, a deck with no diagram or chart, and a
-deck of more than twelve slides.
+Decision sections use report-local IDs in order (D1, D2, ...), matching fragments, and
+one native copy control per option. Each of two or more options has a tradeoff, and one
+is recommended. The checker exercises keyboard copy and denied-clipboard fallback.
+Placeholder IDs are structural findings even when wording checks are disabled. It notes,
+without failing, slides taller than the desktop window, a report with no diagram or chart,
+and a report of more than twelve slides.
 
-It saves a screenshot of every slide in every combination (a slide taller than the window gets
-one per window-height: 04a, 04b) and one of the answer bar in use, replacing the ones an
-earlier run left in the same folder.
+It saves a screenshot of every slide in every combination (a tall slide gets one per
+window-height: 04a, 04b) and a capture of the copy fallback during the interactive probe.
 Passing is not the review: look at the screenshots.
 
 Needs the `agent-browser` CLI. It runs its own browser session and closes it. Stdlib only.
@@ -522,16 +520,23 @@ PROBE = (r"""
     title: document.title.trim(),
     barText: bar ? bar.innerText.trim() : '',
     hasTheme: !!document.getElementById('theme'),
-    hasAnswers: !!(document.getElementById('answers') && document.getElementById('answer-line') && document.getElementById('copy')),
+    reportId: document.querySelector('main')?.getAttribute('data-report-id') || '',
     decisions: [...document.querySelectorAll('.decision')].map(d => ({
-      slide: slideOf(d), id: (d.getAttribute('data-id') || '').trim(), top: Math.round(d.getBoundingClientRect().top + scrollY),
+      slide: slideOf(d), id: d.getAttribute('data-id') || '',
       anchor: (d.closest('.slide') || {}).id || '',
-      options: d.querySelectorAll('.option').length, recommended: d.querySelectorAll('.option.rec').length,
-      costed: [...d.querySelectorAll('.option')].filter(o => o.querySelector('.costs') && o.querySelector('.costs').textContent.trim()).length,
+      options: d.querySelectorAll(':scope > .option').length,
+      recommended: d.querySelectorAll(':scope > .option.rec').length,
+      costed: [...d.querySelectorAll(':scope > .option')].filter(o => o.querySelector('.costs')?.textContent.trim()).length,
+      copyable: [...d.querySelectorAll(':scope > .option')].filter(o => {
+        const buttons = o.querySelectorAll('button.copy-answer[type="button"]');
+        const button = buttons[0];
+        return buttons.length === 1 && !button.disabled && button.tabIndex === 0 && visiblyPresent(button) && accessible(button)
+          && button.textContent.trim() && button.getBoundingClientRect().width > 0;
+      }).length,
     })),
     slides: slides.map((s, i) => ({
       n: i + 1, top: s.offsetTop, height: s.offsetHeight, text: s.innerText,
-      decision: !!s.querySelector('.decision, .open-choice'), sources: !!s.querySelector('.src'), answer: s.classList.contains('s-answer'),
+      decision: !!s.querySelector('.decision'), sources: !!s.querySelector('.src'), answer: s.classList.contains('s-answer'),
       figure: !!s.querySelector('svg.dg, .chart svg'),
       headlines: [...s.querySelectorAll('h1, h2')].map(h => h.innerText.trim().replace(/\s+/g, ' ')),
       // Blocks of running text, outermost first, for sentence length and what a line starts with.
@@ -577,38 +582,6 @@ THEME_PROBE = r"""
 """
 
 
-# Pick the last option of every decision and put a note on the first, as a reader would.
-ANSWER_PROBE = r"""
-(() => {
-  const bar = document.getElementById('answers'), line = document.getElementById('answer-line'), copy = document.getElementById('copy');
-  const expected = [];
-  [...document.querySelectorAll('.decision[data-id]')].forEach((d, i) => {
-    const options = d.querySelectorAll('.option'), note = d.querySelector('.dnote input');
-    if (!options.length) return;
-    options[options.length - 1].click();
-    let part = d.getAttribute('data-id') + ' ' + String.fromCharCode(64 + options.length);
-    if (i === 0 && note) { note.value = 'ask the platform team first'; note.dispatchEvent(new Event('input', { bubbles: true })); part += ' (note: ask the platform team first)'; }
-    expected.push(part);
-  });
-  const width = document.documentElement.clientWidth, b = bar.getBoundingClientRect(), c = copy.getBoundingClientRect();
-  return {
-    line: line.textContent, expected: expected.join('; '), shown: !bar.hidden && b.height > 0,
-    fits: b.left >= 0 && b.right <= width + 1 && b.bottom <= innerHeight + 1 && c.left >= b.left && c.right <= b.right + 1 && c.width > 0,
-    share: b.height / innerHeight, notes: document.querySelectorAll('.decision[data-id] .dnote input').length,
-  };
-})()
-"""
-
-ANSWER_RESET = r"""
-(() => {
-  for (const o of document.querySelectorAll('.option[aria-pressed="true"]')) o.click();
-  for (const n of document.querySelectorAll('.dnote input')) { n.value = ''; n.dispatchEvent(new Event('input', { bubbles: true })); }
-  const hidden = document.getElementById('answers').hidden;
-  try { for (const k of Object.keys(localStorage)) if (k.startsWith('readout-picks:')) localStorage.removeItem(k); } catch (e) {}
-  return { hidden };
-})()
-"""
-
 FOCUS_SETUP = r"""
 (() => {
   const main = document.querySelector('main, [role="main"]');
@@ -624,18 +597,6 @@ FOCUS_SETUP = r"""
   return true;
 })()
 """
-
-COPY_INTERCEPT = r"""
-(() => {
-  window.__readoutCopy = null;
-  Object.defineProperty(navigator, 'clipboard', {configurable: true, value: {
-    writeText(text) { window.__readoutCopy = text; return Promise.resolve(); }
-  }});
-  document.getElementById('copy').focus();
-  return document.activeElement.id === 'copy';
-})()
-"""
-
 
 class CheckError(Exception):
     """The check itself could not run; nothing is known about the readout."""
@@ -982,34 +943,34 @@ def document_findings(probe):
 # "D?" counts only in the middle of a sentence, so a question that ends in "option D?" passes.
 PLACEHOLDER_ID = re.compile(r'\?|^(?:d-?)?(?:tbd|tba|todo)(?:-?\d+)?$|^(?:d-?)?(?:x+|n+)$|^d$', re.I)
 PLACEHOLDER_TEXT = re.compile(r'(?<![A-Za-z0-9])D\?(?:\d+|\?+|(?=[,;:).]|\s+[a-z]))(?![A-Za-z])')
-ASK_FOR_IDS = ('Use a real id supplied by the caller for a tracked decision, or show an untracked open choice.')
+ASK_FOR_IDS = 'Assign D1, D2 and so on in report order.'
 
 
 def decision_findings(probe):
-    found, seen = [], set()
-    for d in probe['decisions']:
+    found = []
+    decisions = probe['decisions']
+    if decisions and not re.fullmatch(r'(?=.{1,32}$)[a-z0-9]+(?:-[a-z0-9]+)*', probe['reportId']):
+        found.append('give the report a short name such as library-hours (data-report-id on <main>).')
+    for index, d in enumerate(decisions, 1):
         where = f"slide {d['slide']}: decision {d['id'] or 'with no id'}"
         if not d['id']:
-            found.append(f'{where}: give it the id you were given (data-id). {ASK_FOR_IDS}')
+            found.append(f'{where}: set data-id. {ASK_FOR_IDS}')
         elif PLACEHOLDER_ID.search(d['id']):
             found.append(f"{where}: the id is a placeholder. {ASK_FOR_IDS}")
-        elif d['id'] in seen:
-            found.append(f'{where}: the id is used twice, so an answer could not say which it means.')
-        seen.add(d['id'])
-        if d['id'] and not PLACEHOLDER_ID.search(d['id']) and d.get('anchor') != d['id']:
-            found.append(f'''{where}: give its slide id="{d['id']}" (the <section>), so a link to '''
-                         f"<file>#{d['id']} opens at it.")
+        elif d['id'] != f'D{index}':
+            found.append(f'{where}: expected D{index}. {ASK_FOR_IDS}')
+        elif d['anchor'] != d['id']:
+            found.append(f"{where}: give its section id=\"{d['id']}\", so the fragment opens at it.")
         if d['options'] > 26:
-            found.append(f"{where}: the draft controls support up to 26 lettered options.")
+            found.append(f"{where}: the copy controls support up to 26 lettered options.")
         elif d['options'] < 2:
-            found.append(f"{where}: {d['options']} option(s). A decision needs at least two; otherwise it is "
-                         'a statement for another slide.')
+            found.append(f"{where}: a decision needs at least two options.")
         if d['recommended'] != 1:
             found.append(f"{where}: {d['recommended']} options are marked recommended. Mark exactly one.")
         if d['costed'] < d['options']:
             found.append(f'{where}: every option says what it costs (class "costs").')
-    if probe['decisions'] and not probe['hasAnswers']:
-        found.append('there are decisions but no answer bar (ids "answers", "answer-line" and "copy").')
+        if d['copyable'] != d['options']:
+            found.append(f'{where}: every option needs a visible native Copy answer button in the tab order.')
     return found
 
 
@@ -1021,21 +982,6 @@ def placeholder_findings(probe):
         if said:
             found.append(f"slide {slide['n']}: the text names a placeholder decision id ({', '.join(said)}). "
                          f'{ASK_FOR_IDS}')
-    return found
-
-
-def answer_findings(result, reset, label):
-    found = []
-    if not result['shown']:
-        found.append(f'{label}: the answer bar does not appear when an option is picked.')
-    elif result['line'] != result['expected']:
-        found.append(f"{label}: the answer bar reads {result['line']!r}; it should read {result['expected']!r}.")
-    elif not result['fits']:
-        found.append(f'{label}: the answer bar or its Copy button runs off the screen.')
-    elif result['share'] > 0.34:
-        found.append(f"{label}: the answer bar covers {result['share']:.0%} of the screen. Shorten the ids.")
-    if not reset['hidden']:
-        found.append(f'{label}: the answer bar stays after every pick and note is taken back.')
     return found
 
 
@@ -1140,14 +1086,46 @@ def focus_findings(browser, label):
     return found + [f'{label}: Tab did not reach the theme button near the report entry.']
 
 
-def copy_activation_findings(browser, expected, label):
-    """Press the real button while capturing the write inside the test page."""
+def decision_copy_findings(browser, report_id, label, screenshot):
+    """Activate the first option by keyboard, then simulate a denied clipboard."""
+    browser.eval(r"""
+        (() => {
+          const button = document.querySelector('.decision > .option > button.copy-answer');
+          button.focus();
+          window.__readoutCopy = null;
+          Object.defineProperty(navigator, 'clipboard', {configurable: true, value: {
+            writeText(text) { window.__readoutCopy = text; return Promise.resolve(); }
+          }});
+          return true;
+        })()
+    """)
+    expected = f'{report_id} D1: A'
     try:
-        focused = browser.eval(COPY_INTERCEPT)
-        if focused:
-            browser.run('press', 'Enter')
-        if not focused or browser.eval('window.__readoutCopy') != expected:
-            return [f'{label}: activating Copy draft by keyboard did not copy the expected draft.']
+        browser.run('press', 'Enter')
+        if browser.eval('window.__readoutCopy') != expected:
+            return [f'{label}: activating the first Copy answer button by keyboard did not copy {expected!r}.']
+        browser.eval(r"""
+            Object.defineProperty(navigator, 'clipboard', {configurable: true, value: {
+              writeText() { return Promise.reject(new Error('Clipboard denied')); }
+            }}); true
+        """)
+        browser.run('press', 'Space')
+        result = browser.eval(r"""
+            (() => {
+              const field = document.activeElement;
+              const rect = field.getBoundingClientRect();
+              return {
+                selected: field.matches('textarea.copy-value[readonly]:not([hidden])')
+                  && field.value.slice(field.selectionStart, field.selectionEnd),
+                fits: rect.left >= 0 && rect.right <= document.documentElement.clientWidth + 1
+                  && rect.width > 0 && rect.top >= 0 && rect.bottom <= innerHeight + 1,
+              };
+            })()
+        """)
+        if result['selected'] != expected or not result['fits']:
+            return [f'{label}: denied clipboard did not show and select a copyable {expected!r} in the viewport.']
+        if screenshot:
+            browser.run('screenshot', str(screenshot))
         return []
     finally:
         browser.eval('delete navigator.clipboard')
@@ -1202,14 +1180,10 @@ def check(path, out, lint_copy=True, strict_copy=False, screenshots=True, binary
                 if screenshots:
                     out.mkdir(parents=True, exist_ok=True)
                     shoot(browser, probe, height, out, f'{width}-{scheme}')
-                if probe['hasAnswers'] and probe['decisions'] and all(d['id'] for d in probe['decisions']):
-                    browser.eval(f"window.scrollTo({{top: {probe['decisions'][0]['top'] - 80}, behavior: 'instant'}}); 1")
-                    result = browser.eval(ANSWER_PROBE)
-                    if screenshots:
-                        browser.run('screenshot', str(out / f'{width}-{scheme}-answers.png'))
-                    if width == SIZES[0][0] and scheme == SCHEMES[0] and result['shown']:
-                        findings += copy_activation_findings(browser, result['expected'], label)
-                    findings += answer_findings(result, browser.eval(ANSWER_RESET), label)
+                if (scheme == SCHEMES[0] and probe['decisions']
+                        and not decision_findings(probe)):
+                    screenshot = out / f'{width}-{scheme}-copy-fallback.png' if screenshots else None
+                    findings += decision_copy_findings(browser, probe['reportId'], label, screenshot)
     finally:
         browser.close()
     return findings, notes

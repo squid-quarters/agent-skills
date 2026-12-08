@@ -37,12 +37,12 @@ link can navigate to a public URL if the reader chooses to open it.
 
 ## Verification
 
-The checker uses Python 3 and agent-browser with a compatible Chromium
+The checked setup uses Python 3.12.2 and agent-browser with a compatible Chromium
 runtime. It checks the retained MIT notice and early offline policy, looks
 for hidden report sections, and uses real Tab input to check that focus
 reaches the skip link first and the theme button near the report entry.
-It checks keyboard activation of Copy draft when present and intercepts
-the write inside the browser page.
+For decisions, it intercepts the first option's keyboard-activated clipboard
+write and checks the selectable field on a simulated refusal at both widths.
 Exit status 0 indicates the configured checks passed, 1 indicates
 findings, and 2 indicates the check could not run. `--no-screenshots` is for
 a quick rerun. The checker uses its own browser session and closes it.
@@ -55,6 +55,8 @@ try slide navigation.
 Try reflow at increased zoom and inspect the report with the target screen
 reader when required for the audience. Follow internal citation links and check that external sources are available
 to the intended reader. Check the figure against the cited mechanism,
-including the outcome of each branch, and try any enabled draft controls.
+including the outcome of each branch. Tab to a decision's copy buttons and
+inspect the focus ring. Try a copied answer and check that the fallback field
+is visible and selectable with clipboard access denied.
 These inspections also serve as the manual fallback when automation is
 unavailable.

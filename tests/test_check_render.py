@@ -25,55 +25,21 @@ def clean_template():
     return html.replace(f'<title>{check_render.SAMPLE_TITLE}</title>', '<title>Library Returns</title>')
 
 
-def tracked_deck():
-    choices = '''
-    <section class="slide" id="LIBRARY-12" aria-labelledby="sign">
-      <div class="wrap">
-        <h2 id="sign">Where should the library post the return instructions?</h2>
-        <div class="decision" data-id="LIBRARY-12">
-          <div class="option"><h3>Keep it indoors</h3><p class="costs">Closed-door visitors miss it.</p></div>
-          <div class="option rec"><span class="flag">Recommended</span><h3>Post by the slot</h3>
-            <p class="costs">Use a weatherproof sign.</p></div>
-        </div>
-      </div>
-    </section>
-    <section class="slide" id="LIBRARY-34" aria-labelledby="receipt">
-      <div class="wrap">
-        <h2 id="receipt">How should the desk issue receipts?</h2>
-        <div class="decision" data-id="LIBRARY-34">
-          <div class="option rec"><span class="flag">Recommended</span><h3>Offer a paper slip</h3>
-            <p class="costs">Replace the printer roll.</p></div>
-          <div class="option"><h3>Send through email</h3><p class="costs">Ask for an address.</p></div>
-        </div>
-      </div>
-    </section>
-    '''
-    html = clean_template()
-    start = html.index('<section class="slide s-tint"')
-    end = html.index('</section>', start) + len('</section>')
-    return html[:start] + choices + html[end:]
-
-
 def slide(headline, text='', n=2, decision=False, sources=False):
     return {'n': n, 'headlines': [headline] if headline else [], 'text': f'{headline}\n{text}',
             'decision': decision, 'sources': sources}
 
 
 def decision(**changes):
-    return dict({'slide': 4, 'id': 'D41', 'anchor': 'D41', 'top': 3200, 'options': 2, 'recommended': 1, 'costed': 2},
-                **changes)
-
-
-def answer(**changes):
-    return dict({'line': 'D41 B (note: x)', 'expected': 'D41 B (note: x)', 'shown': True, 'fits': True,
-                 'share': 0.1, 'notes': 1}, **changes)
+    return {'slide': 4, 'id': 'D1', 'anchor': 'D1', 'options': 2, 'recommended': 1,
+            'costed': 2, 'copyable': 2} | changes
 
 
 def probe(**changes):
     base = {'width': 375, 'window': 800, 'scrolls': False, 'scrollWidth': 375, 'wide': [],
             'cut': [], 'chartText': [], 'samples': 0,
             'external': [], 'accent': '#3b2bff', 'contrast': 7.06, 'barText': 'Light / dark', 'hasTheme': True,
-            'hasAnswers': True, 'decisions': [], 'title': 'Hosting Readout',
+            'reportId': 'library-hours', 'decisions': [], 'title': 'Hosting Readout',
             'slides': [slide('Reusing the docs set-up costs about $0 to 4 a month', n=1)]}
     return dict(base, **changes)
 
@@ -622,13 +588,13 @@ class DocumentTests(unittest.TestCase):
         self.assertIn('slide 2', notes[0])
 
     def test_sound_decisions_pass(self):
-        sound = probe(decisions=[decision(), decision(id='D43', anchor='D43', options=3, costed=3)])
+        sound = probe(decisions=[decision(), decision(id='D2', anchor='D2', options=3, costed=3, copyable=3)])
         self.assertEqual(check_render.document_findings(sound), [])
 
     def test_lettered_option_boundary(self):
         for count, expected in ((26, []), (27, ['up to 26 lettered options'])):
             with self.subTest(count=count):
-                findings = check_render.decision_findings(probe(decisions=[decision(options=count, costed=count)]))
+                findings = check_render.decision_findings(probe(decisions=[decision(options=count, costed=count, copyable=count)]))
                 self.assertEqual(len(findings), len(expected))
                 if expected:
                     self.assertIn(expected[0], findings[0])
@@ -637,9 +603,11 @@ class DocumentTests(unittest.TestCase):
         faults = {
             'no id': [decision(id='')],
             'same id twice': [decision(), decision()],
-            'one option': [decision(options=1, costed=1)],
+            'one option': [decision(options=1, costed=1, copyable=1)],
             'no recommendation': [decision(recommended=0)],
             'two recommendations': [decision(recommended=2)],
+            'without a copy control': [decision(copyable=1)],
+            'out of order': [decision(id='D2', anchor='D2')],
             'an option without a cost': [decision(costed=1)],
             'a slide without the id as its anchor': [decision(anchor='')],
             'a slide anchored to another id': [decision(anchor='D40')],
@@ -647,21 +615,18 @@ class DocumentTests(unittest.TestCase):
         for name, decisions in faults.items():
             with self.subTest(fault=name):
                 self.assertEqual(len(check_render.document_findings(probe(decisions=decisions))), 1)
-        self.assertEqual(len(check_render.document_findings(probe(decisions=[decision()], hasAnswers=False))), 1)
+        self.assertEqual(len(check_render.document_findings(probe(decisions=[decision()], reportId=''))), 1)
 
     def test_a_placeholder_id_on_a_decision_fails(self):
         for stand_in in ('D?1', 'D?', '?', 'D??', 'd?2', 'TBD', 'todo', 'DX', 'Dn', 'D', 'D-TBD', 'TBD-1', 'TBD1', 'D-TODO'):
             with self.subTest(id=stand_in):
                 # With or without an anchor: the one finding is the placeholder, never the missing anchor.
                 for anchor in ('', stand_in):
-                    waiting = probe(decisions=[decision(id=stand_in, anchor=anchor), decision(id='D43', anchor='D43')])
+                    waiting = probe(decisions=[decision(id=stand_in, anchor=anchor), decision(id='D2', anchor='D2')])
                     found = check_render.document_findings(waiting)
                     self.assertEqual(len(found), 1, found)
                     self.assertIn(f'decision {stand_in}: the id is a placeholder', found[0])
-                    self.assertIn('show an untracked open choice', found[0])
-        for real in ('D41', 'D7', 'R-12', 'OPS-123', 'DX-4', 'N1', 'TBD-API-3', 'DN-12'):
-            with self.subTest(id=real):
-                self.assertEqual(check_render.document_findings(probe(decisions=[decision(id=real, anchor=real)])), [])
+                    self.assertIn('Assign D1, D2 and so on', found[0])
 
     def test_a_placeholder_id_in_the_text_fails(self):
         # A decision slide that shows its own placeholder id is reported once, for the decision.
@@ -683,16 +648,6 @@ class DocumentTests(unittest.TestCase):
                      'Why not option D? It costs more.', 'It sits on a slow disk (an SSD?), so it lags.'):
             with self.subTest(text=text):
                 self.assertEqual(said(text), [])
-
-    def test_answer_bar_faults(self):
-        back = {'hidden': True}
-        self.assertEqual(check_render.answer_findings(answer(), back, '375 px light'), [])
-        self.assertEqual(check_render.answer_findings(answer(share=0.34), back, '375 px light'), [])
-        for name, change in {'hidden': {'shown': False}, 'wrong line': {'line': 'D41 A'},
-                             'off screen': {'fits': False}, 'too tall': {'share': 0.35}}.items():
-            with self.subTest(fault=name):
-                self.assertEqual(len(check_render.answer_findings(answer(**change), back, '375 px light')), 1)
-        self.assertEqual(len(check_render.answer_findings(answer(), {'hidden': False}, '375 px light')), 1)
 
     def test_render_faults_name_the_size_and_slide(self):
         found = check_render.render_findings(probe(
@@ -777,7 +732,7 @@ class RenderTests(unittest.TestCase):
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         for width in (375, 1280):
             for theme in ('light', 'dark'):
-                for section in range(1, 5):
+                for section in range(1, 6):
                     self.assertTrue(list(shots.glob(f'{width}-{theme}-{section:02d}*.png')))
 
     def test_breakage_is_reported_even_when_wording_lint_is_disabled(self):
@@ -800,39 +755,49 @@ class RenderTests(unittest.TestCase):
                          'ArrowRight is not handled', 'role="img"'):
             self.assertIn(expected, done.stdout)
 
-    def test_tracked_choice_builds_a_draft_and_keeps_its_fragment(self):
-        html = tracked_deck()
+    def test_checker_flags_broken_option_activation(self):
+        html = clean_template().replace("button.addEventListener('click', async",
+                                        "button.addEventListener('unused', async")
         done = self.check(html, '--no-copy', '--no-screenshots')
-        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
-        broken = html.replace('LIBRARY-12', 'D?1').replace("copy.addEventListener('click'", "copy.addEventListener('unused'")
-        done = self.check(broken, '--no-copy', '--no-screenshots')
         self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
-        self.assertIn('the id is a placeholder', done.stdout)
-        self.assertIn('activating Copy draft by keyboard did not copy', done.stdout)
+        self.assertIn('activating the first Copy answer button by keyboard did not copy', done.stdout)
 
-    def test_tracked_choices_follow_fragment_keep_independent_state_and_offer_selection(self):
-        browser = self.browser(tracked_deck(), '#LIBRARY-34')
-        self.assertEqual(browser.eval('document.querySelector(":target").id'), 'LIBRARY-34')
+    def test_standalone_answers_follow_fragments_and_survive_clipboard_failure(self):
+        browser = self.browser(clean_template(), '#D1')
+        self.assertEqual(browser.eval('document.querySelector(":target").id'), 'D1')
         self.assertLess(abs(browser.eval('document.querySelector(":target").getBoundingClientRect().top')), 2)
-        browser.run('focus', '#LIBRARY-34 .option:first-child')
+        self.assertIn('paste the copied answer into the chat',
+                      browser.eval('document.querySelector("#D1 .say").innerText'))
+        browser.eval("""window.writes = [];
+            Object.defineProperty(navigator, 'clipboard', {configurable: true, value: {
+                writeText: text => { window.writes.push(text); return Promise.resolve(); }
+            }}); true""")
+        browser.eval('document.querySelector("#D1 h2").tabIndex = -1; document.querySelector("#D1 h2").focus(); true')
+        browser.run('press', 'Tab')
+        self.assertEqual(browser.eval('document.activeElement.textContent'), 'Copy D1 answer A')
         browser.run('press', 'Enter')
-        browser.run('focus', '#LIBRARY-12 .option:nth-child(2)')
+        self.assertIn('Copied.', browser.eval('document.querySelector("#D1 .copy-status").textContent'))
+
+        browser.eval('location.hash = "D2"; true')
+        self.assertEqual(browser.eval('document.querySelector(":target").id'), 'D2')
+        browser.run('focus', '#D2 .option:first-child button')
+        browser.run('press', 'Tab')
+        self.assertEqual(browser.eval('document.activeElement.textContent'), 'Copy D2 answer B')
         browser.run('press', 'Space')
-        browser.run('fill', '#LIBRARY-12 input', 'Confirm the sign material')
-        expected = 'LIBRARY-12 B (note: Confirm the sign material); LIBRARY-34 A'
-        self.assertEqual(browser.eval('document.getElementById("answer-line").textContent'), expected)
-        browser.run('reload')
-        self.assertEqual(browser.eval('document.getElementById("answer-line").textContent'), expected)
-        browser.run('focus', '#LIBRARY-34 .option:first-child')
-        browser.run('press', 'Enter')
-        expected = 'LIBRARY-12 B (note: Confirm the sign material)'
-        self.assertEqual(browser.eval('document.getElementById("answer-line").textContent'), expected)
-        browser.eval("""Object.defineProperty(navigator, 'clipboard', {value: {
-            writeText: () => Promise.reject(new Error('synthetic clipboard refusal'))
-        }}); document.execCommand = () => false; true""")
-        browser.run('focus', '#copy')
-        browser.run('press', 'Enter')
-        self.assertEqual(browser.eval('getSelection().toString()'), expected)
+        self.assertEqual(browser.eval('window.writes'), ['library-hours D1: A', 'library-hours D2: B'])
+
+        for clipboard in ("{writeText: () => Promise.reject(new Error('denied'))}", 'undefined'):
+            with self.subTest(clipboard=clipboard):
+                browser.eval(f"Object.defineProperty(navigator, 'clipboard', {{value: {clipboard}}}); true")
+                browser.run('focus', '#D2 .option:nth-child(2) button')
+                browser.run('press', 'Enter')
+                self.assertEqual(browser.eval("""(() => {
+                    const field = document.activeElement;
+                    const rect = field.getBoundingClientRect();
+                    return [field.matches('textarea[readonly]:not([hidden])'),
+                            rect.top >= 0 && rect.bottom <= innerHeight,
+                            field.value.slice(field.selectionStart, field.selectionEnd)];
+                })()"""), [True, True, 'library-hours D2: B'])
 
     def test_missing_notice_and_policy_fail_preflight(self):
         html = clean_template()

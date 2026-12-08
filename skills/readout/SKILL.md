@@ -21,16 +21,21 @@ on verification where they affect the reader.
 - Draw a mechanism, branch or boundary when a picture helps the reader
   predict the outcome. Use [diagram and layout guidance](references/layout.md)
   for accessible SVG, tables and screenshots.
-- Present any open choice with its options and consequences. Read
-  [choices](references/choices.md) if the caller supplies a tracking ID or
-  wants draft response controls.
+- Present any decision the reader needs to answer with its options and
+  consequences. Follow [choices](references/choices.md) for report-local IDs
+  and per-option answers the reader can paste into the originating chat.
 - Run `python3 <skill-dir>/scripts/check-render.py <deck.html> --out <scratch-dir>`.
   Inspect all captured sections at phone and desktop widths in light and
   dark. Fix broken geometry, navigation and links. Check the claims and
   diagram meaning against the sources. If the automated check cannot run,
   use the manual checks in the layout guide and say what was verified.
 
-Hand back an accessible local file link with the main finding or decision and
-any verification limit. Follow the caller's file-only or delivery request.
-The calling workspace controls where to save, open, share or record anything
-and supplies any needed authorization.
+After checking the finished HTML, open that local file in the user's default
+browser when available. Honor a file-only request by returning the file link
+without opening it. If opening fails or the environment lacks a browser
+opener, give the reader a local file link. Run the local browser opener as a
+separate delivery step after the headless render check.
+
+Hand back the local link, main finding or decision, and any verification
+limit. Follow the caller's delivery instructions. The reader or agent records
+any decision separately.
