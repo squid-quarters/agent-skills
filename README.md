@@ -1,54 +1,93 @@
 # Squid Quarters Agent Skills
 
-[Readout](skills/readout/SKILL.md) turns findings, explanations, and decisions
-into a standalone HTML report. It includes an offline template, authoring
-guides, and a browser checker. Readers only need a browser.
+[Spoken](skills/spoken/SKILL.md) turns English text into a chaptered audiobook
+and an offline website. Readers can follow the transcript, bookmark a passage,
+adjust playback speed and resume later. The [listening edit](skills/spoken/references/listening.md)
+helps authors prepare PDFs and articles before local Kokoro synthesis. You
+can also align an existing recording.
 
-## Install Readout in a Codex project
+[Readout](skills/readout/SKILL.md) turns findings, explanations and decisions
+into an offline HTML report. Readers can try
+[interactive comparisons](skills/readout/references/interactive-comparisons.md)
+and copy their answers back to chat.
 
-Use the full verified commit SHA from the
-[release record](CHANGELOG.md). From the consumer project root, set `pin` to
-that SHA and run this block. It extracts the complete skill directly from the
-pinned Git tree, including both MIT notices and the executable checker.
-[Agent Skills format](https://agentskills.io/specification)
+## Install either skill in a Codex project
+
+Choose `spoken` or `readout` and copy the full commit SHA for that skill from
+the [release record](CHANGELOG.md). Run the following from the consumer
+project root. Repeat in a fresh staging directory to install the other skill.
+Keep staging and backups outside the project and skill discovery paths.
 
 ```sh
+skill=spoken
 pin='<full commit SHA>'
 project="$PWD"
-stage=$(mktemp -d "$project/.readout-stage.XXXXXX")
-dest="$project/.agents/skills/readout"
+stage=$(mktemp -d)
+dest="$project/.agents/skills/$skill"
 
 (
   set -eu
+  case "$skill" in spoken|readout) ;; *) exit 1 ;; esac
   git clone https://github.com/squid-quarters/agent-skills.git "$stage/source"
   git -C "$stage/source" checkout --detach "$pin"
   test "$(git -C "$stage/source" rev-parse HEAD)" = "$pin"
-  git -C "$stage/source" archive --output="$stage/readout.tar" "$pin" skills/readout
-  tar -xf "$stage/readout.tar" -C "$stage"
-  test -f "$stage/skills/readout/SKILL.md"
-  test -x "$stage/skills/readout/scripts/check-render.py"
+  git -C "$stage/source" archive --output="$stage/skill.tar" "$pin" "skills/$skill"
+  tar -xf "$stage/skill.tar" -C "$stage"
+  test -f "$stage/skills/$skill/SKILL.md"
+  test -f "$stage/skills/$skill/LICENSE"
+  if test "$skill" = readout; then
+    test -x "$stage/skills/readout/scripts/check-render.py"
+  else
+    test -f "$stage/skills/spoken/scripts/spoken.py"
+  fi
 )
 ```
 
-Continue after the staging block succeeds. Check for an existing Readout
-installation or another `readout` in the skill picker. For an update, move
-the existing `"$dest"` directory to `"$stage/previous"` and save its prior
-full SHA in the sibling file `"$stage/previous.pin"`. Keep that file outside
-the backup directory so the restored directory matches the pinned tree.
-Keep staging and backups outside skill discovery.
-Install the complete staged directory with the following commands.
+Continue only if staging succeeded. Look for an existing copy in the skill
+picker. When updating a project installation, close the session, move the
+old directory at `"$dest"` to `"$stage/previous"` and save the prior full SHA
+in `"$stage/previous.pin"`. Preserve any existing symlink and its target
+separately. Install the complete staged folder.
 
 ```sh
 mkdir -p "$project/.agents/skills"
-test ! -e "$dest" && test ! -L "$dest" && mv "$stage/skills/readout" "$dest"
+test ! -e "$dest" && test ! -L "$dest" && mv "$stage/skills/$skill" "$dest"
 ```
 
-Start a fresh Codex session from the consumer project. Find `readout` in
-the skill picker or type `$readout` to select it. Confirm it resolves to
-`.agents/skills/readout/SKILL.md` in this project, then run the smoke
-check below. Record the new pin after both checks pass.
+Start a fresh Codex session from this project. Select `$spoken` or `$readout`
+and verify it resolves to this project's `.agents/skills/<name>/SKILL.md`.
+Keep the previous copy until the appropriate smoke check succeeds. Record
+the new pin alongside your project’s installation notes.
 
-## Smoke check the installed copy
+## Check Spoken
+
+Use Python 3.12 for the [field report](skills/spoken/fixtures/field-report.json).
+This preview needs no voice model.
+
+```sh
+python3 -B "$dest/scripts/spoken.py" preview "$dest/fixtures/field-report.json" \
+  --edits "$dest/fixtures/field-report.edits.json" --out "$stage/preview"
+cat "$stage/preview/narration.txt"
+```
+
+The spoken comparison should retain the exclusion of the tidal flats.
+The table and note remain in `references.json`. Follow [Spoken setup](skills/spoken/SKILL.md#generate-english-audio-locally)
+with `SKILL="$dest"` to install the voice runtime in a separate environment
+and verify the model files. Use the [reviewed edit](skills/spoken/fixtures/field-report.edits.json)
+with the same sample for a complete playback check.
+
+```sh
+"$py" -B "$spoken" build "$dest/fixtures/field-report.json" \
+  --edits "$dest/fixtures/field-report.edits.json" \
+  --models "$work/models" --out "$stage/site"
+```
+
+Open `site/index.html` under the staging directory offline. Play the
+recording, open Source notes in Read along and return with Follow narration.
+Check a bookmark after reload. Keep generated files separate from the skill.
+Publication of a reader requires permission for its text, recording and images.
+
+## Check Readout
 
 Use Python 3.12.2 and the `agent-browser` CLI with Chromium for the tested
 checker setup.
@@ -81,22 +120,25 @@ session, move the failed directory from `"$dest"` to `"$stage/failed"`, and
 move `"$stage/previous"` back to `"$dest"`. Recover the prior SHA from
 `"$stage/previous.pin"`. Compare the
 restored directory against an extraction from that pin, including the
-checker’s executable mode. Start a fresh Codex session to confirm discovery
+checker’s executable mode for Readout. Start a fresh Codex session to confirm discovery
 at the expected path and repeat the smoke check. For a failed first install,
-move the added directory out of discovery and confirm Readout's entry is
+move the added directory out of discovery and confirm the skill’s entry is
 gone in a fresh session.
 
 ## Verification and license
 
-The checked environment was macOS 26.5.2 with Codex CLI 0.174.0, Git 2.48.0,
-Python 3.12.2, agent-browser 0.26.0, and Chrome for Testing 152.0.7977.75.
-From a source checkout, run `python3 -B tests/test_check_render.py -v`. The
-suite skips browser tests when the CLI is absent. The checker uses local HTML
-and the documented Chromium checks. Other browser engines and assistive
-technologies have separate verification needs.
+Use Python 3.12 and the browser setup above. From a source checkout, run
+`python3 -B tests/test_check_render.py -v` for Readout. For Spoken run
+`python3 -B -m unittest discover -s skills/spoken/tests` and
+`python3 -B skills/spoken/tests/check_stride.py` with FFmpeg and FFprobe.
+The browser checks use isolated Chromium sessions. Follow the
+[phone check](skills/spoken/references/workflow.md#check-a-phone) to
+assess screen-off playback on a real device.
 
-The repository is [MIT licensed](LICENSE). The complete installable folder
-includes the [distribution terms](skills/readout/LICENSE), the
-[original MIT notice](skills/readout/NOTICE), and the
-[origin and attribution record](skills/readout/PROVENANCE.md). Reports
-derived from the template retain its embedded MIT notice.
+The repository is [MIT licensed](LICENSE). Keep Readout’s
+[distribution terms](skills/readout/LICENSE), [original MIT notice](skills/readout/NOTICE)
+and [origin record](skills/readout/PROVENANCE.md) with it. Reports keep
+the embedded notice. Spoken includes its [MIT license](skills/spoken/LICENSE),
+[origin record](skills/spoken/PROVENANCE.md) and the
+[Fraunces font license](skills/spoken/assets/OFL.txt). Voice models and
+runtime dependencies are separate downloads with their own terms.

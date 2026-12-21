@@ -1,16 +1,18 @@
-# Readout releases
+# Skill releases
 
-## First publication pending
-
-Readout ships an offline HTML template, an authoring guide and a render
-checker. The reader selects across report-local decisions and copies one
-combined reply for the originating chat. Individual answers can also be copied.
-
-The release note will name the full published Git commit SHA and the skill
-path `skills/readout`. Use that immutable SHA in the
-[installation commands](README.md) once it is available.
+Use the full commit SHA for each install. The
 [GitHub releases](https://github.com/squid-quarters/agent-skills/releases)
+include standalone skill archives. Keep the pin for rollback.
 
-After publication, verify the actual commit from the public URL in a clean
-consumer project. Check discovery, the offline smoke and rollback before
-recording the verified pin in the release note.
+## Release candidates
+
+- **Spoken** creates a chaptered audiobook and offline reader with local
+  narration, an editable listening script and synchronized playback.
+- **Readout** adds guidance for interactive comparisons. Readers can
+  share a custom combination alongside the existing report reply.
+
+## Earlier Readout snapshot
+
+[Readout at 8248e33](https://github.com/squid-quarters/agent-skills/tree/8248e332852f604ef5013abf13ca52b9b3eec515/skills/readout)
+introduced offline reports, report-local decisions and a combined reply.
+Its verified pin is `8248e332852f604ef5013abf13ca52b9b3eec515`.

@@ -8,6 +8,10 @@ HTML template, checker and tests for standalone decisions and local browser
 delivery. It also replaces the export’s draft README and provenance and
 bundles the Squid Quarters MIT terms as [LICENSE](LICENSE).
 
+The [interactive comparison guide](references/interactive-comparisons.md)
+adapts Dois Koh’s later Readout guidance to this edition’s offline reports.
+Readers share custom settings separately from the report’s lettered answers.
+
 The inherited diagram conventions draw on Cathryn Lavery’s Diagram Design.
 The original Readout recorded no upstream revision. The template and its
 sample are Readout’s own, and the skill bundles no Diagram Design assets.

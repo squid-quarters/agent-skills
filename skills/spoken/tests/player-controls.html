@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<title>Reader player controls test</title>
+	</head>
+	<body>
+		<div id="player"><audio></audio></div>
+		<div id="tools" hidden>
+			<input id="follow" type="checkbox" />
+			<select id="speed">
+				<option value="1">1×</option>
+			</select>
+			<button id="return"></button><button id="resume" hidden></button>
+		</div>
+		<div id="progress-row" hidden><input id="position" type="range" /><span id="clock"></span></div>
+		<div id="transport" hidden>
+			<button id="previous-section"></button><button id="next-section"></button>
+			<button id="backward"></button><button id="forward"></button>
+		</div>
+		<div id="current-section" hidden></div>
+		<div id="status"></div>
+		<button id="save-bookmark"></button>
+		<div id="bookmark-status"></div>
+		<div id="bookmarks" hidden>
+			<p id="bookmarks-empty"></p>
+			<ul id="bookmark-list"></ul>
+		</div>
+		<nav>
+			<a href="#start" data-seek="0">Opening</a>
+			<a href="#last" data-seek="8000">Closing</a>
+		</nav>
+		<output id="result">Running</output>
+		<script type="application/json" id="timeline">
+			{
+				"tracks": [{ "src": "fixture.wav", "start_ms": 0, "duration_ms": 12000 }],
+				"cues": [],
+				"duration": 12000,
+				"key": "player-test"
+			}
+		</script>
+		<script>
+			const audio = document.querySelector("audio");
+			const slider = document.getElementById("position");
+			const status = document.getElementById("status");
+			const result = document.getElementById("result");
+			const source = new URL("fixture.wav", location.href).href;
+			const timers = new Map();
+			const handlers = new Map();
+			const bookmarkKey = "spoken:bookmarks:v1:player-test:";
+			const resumeKey = "synchronized-reader:v1:player-test";
+			let platformPosition;
+			Object.defineProperty(navigator, "mediaSession", {
+				value: {
+					setActionHandler: (name, handler) => handlers.set(name, handler),
+					setPositionState: (position) => {
+						platformPosition = position;
+					},
+				},
+			});
+			localStorage.removeItem(resumeKey);
+			for (const k of Object.keys(localStorage)) {
+				if (k.startsWith(bookmarkKey)) localStorage.removeItem(k);
+			}
+			for (const ms of [1000, 8000, -1, 12000, "01000", "bad"]) {
+				localStorage.setItem(bookmarkKey + ms, "1");
+			}
+			let ended = false;
+			let time = 0;
+			let target;
+			let paused = true;
+			let seeking = false;
+			let rangeEnd = 12;
+			let timerId = 0;
+			Object.defineProperties(audio, {
+				currentSrc: { value: source },
+				src: { value: source },
+				readyState: { value: 4 },
+				duration: { value: 12 },
+				ended: { get: () => ended },
+				paused: { get: () => paused },
+				seeking: { get: () => seeking },
+				seekable: { get: () => ({ length: 1, start: () => 0, end: () => rangeEnd }) },
+				currentTime: {
+					get: () => time,
+					set: (seconds) => {
+						target = seconds;
+						seeking = true;
+					},
+				},
+			});
+			audio.pause = () => {
+				paused = true;
+			};
+			audio.play = () => {
+				paused = false;
+				mediaEvent("play");
+				return Promise.resolve();
+			};
+
+			function mediaEvent(name) {
+				audio.dispatchEvent(new Event(name));
+			}
+			function seeked(seconds) {
+				time = seconds;
+				seeking = false;
+				mediaEvent("seeked");
+			}
+			function sliderEvent(name) {
+				slider.dispatchEvent(new Event(name));
+			}
+			function change(value) {
+				slider.value = value;
+				sliderEvent("input");
+				sliderEvent("change");
+			}
+			function assert(condition, message) {
+				if (!condition) throw new Error(message);
+			}
+
+			// Let the test advance the seek watchdog without sleeping.
+			window.setTimeout = (callback) => {
+				timers.set(++timerId, callback);
+				return timerId;
+			};
+			window.clearTimeout = (id) => {
+				timers.delete(id);
+			};
+		</script>
+		<script src="../assets/player.js"></script>
+		<script>
+			try {
+				seeked(3);
+				assert(
+					paused && slider.value === "3000" && document.getElementById("resume").hidden,
+					"A native seek before playback left the document at the wrong position",
+				);
+				audio.play();
+				slider.value = 9000;
+				sliderEvent("input");
+				time = 2.4;
+				mediaEvent("timeupdate");
+				assert(
+					slider.value === "9000" && slider.getAttribute("aria-valuetext").startsWith("0:00:09"),
+					"Playback overwrote the slider preview",
+				);
+				sliderEvent("change");
+				assert(target === 9, "Change committed a stale playback position");
+				seeked(8.998);
+				assert(
+					!status.textContent && !paused && timers.size === 0,
+					"A 2 ms difference left the player seeking or stopped playback",
+				);
+
+				change(7000);
+				const staleTimeout = [...timers.values()][0];
+				change(6000);
+				assert(timers.size === 1, "Replacing a seek left the old watchdog armed");
+				staleTimeout();
+				seeked(7);
+				assert(
+					status.textContent.startsWith("Seeking") && paused,
+					"A stale timeout or seeked event settled the newer request",
+				);
+				[...timers.values()][0]();
+				assert(
+					status.textContent.includes("did not reach"),
+					"A stalled seek gave no recovery message",
+				);
+				change(5000);
+				seeked(5);
+				assert(!status.textContent, "A new seek could not recover from a timeout");
+
+				rangeEnd = 5;
+				change(11000);
+				seeked(5);
+				assert(
+					status.textContent.includes("could not be reached") && timers.size === 0,
+					"An unreachable position left the player seeking",
+				);
+				assert(
+					slider.value === "5000" &&
+						document.getElementById("clock").textContent.startsWith("0:00:05"),
+					"The reader still shows the rejected seek instead of the audio position",
+				);
+				change(4000);
+				seeked(4);
+				assert(
+					!status.textContent && slider.value === "4000",
+					"Could not seek after an unreachable target",
+				);
+				const previous = document.getElementById("previous-section");
+				const next = document.getElementById("next-section");
+				assert(previous.disabled && !next.disabled, "Section navigation has wrong opening bounds");
+				rangeEnd = 12;
+				next.click();
+				assert(target === 8, "Next did not seek to the following section");
+				seeked(7.999999);
+				assert(
+					document.getElementById("current-section").textContent === "Closing" &&
+						next.disabled &&
+						document.querySelector("nav [aria-current]").hash === "#last",
+					"The current section did not follow the seek",
+				);
+				assert(
+					navigator.mediaSession.metadata?.title === "Closing",
+					"Lock screen section is stale",
+				);
+				previous.click();
+				assert(target === 0, "Previous did not seek to the preceding section");
+				seeked(0);
+				document.getElementById("forward").click();
+				assert(target === 12, "Forward did not clamp to the end");
+				seeked(12);
+				document.getElementById("backward").click();
+				assert(target === 0, "Back did not clamp to the start");
+				seeked(0);
+				handlers.get("seekto")({ seekTime: 9.25 });
+				assert(target === 9.25, "Platform seek lost its position");
+				handlers.get("pause")();
+				seeked(9.25);
+				assert(paused && platformPosition.position === 9.25, "Seek restarted after platform pause");
+
+				const list = document.getElementById("bookmark-list");
+				assert(list.children.length === 2, "Stored bookmark validation or deduplication failed");
+				document.getElementById("save-bookmark").click();
+				assert(
+					list.children.length === 3 &&
+						localStorage.getItem(bookmarkKey + 9250) === "1" &&
+						list.lastElementChild.firstElementChild.textContent === "Closing · 0:00:09",
+					"Bookmark was not saved with the current section and time",
+				);
+				list.firstElementChild.firstElementChild.click();
+				assert(target === 1, "Bookmark did not restore its saved position");
+				seeked(1);
+				list.firstElementChild.lastElementChild.click();
+				assert(localStorage.getItem(bookmarkKey + 1000) === null, "Bookmark removal was not saved");
+
+				// Another tab saves and removes a position before this tab sees its event.
+				localStorage.setItem(bookmarkKey + 2100, "1");
+				localStorage.removeItem(bookmarkKey + 8000);
+				document.getElementById("save-bookmark").click();
+				assert(
+					localStorage.getItem(bookmarkKey + 2100) === "1" &&
+						!localStorage.getItem(bookmarkKey + 8000),
+					"A stale tab overwrote a bookmark change",
+				);
+				window.dispatchEvent(
+					new StorageEvent("storage", { key: bookmarkKey + 2100, storageArea: localStorage }),
+				);
+				assert(
+					list.children.length === 3 && list.children[1].textContent.includes("0:00:02"),
+					"Another tab's saved places did not refresh",
+				);
+				list.firstElementChild.lastElementChild.click();
+				const write = Storage.prototype.setItem;
+				Storage.prototype.setItem = () => {
+					throw new Error("Storage blocked");
+				};
+				try {
+					document.getElementById("save-bookmark").click();
+					assert(
+						list.children.length === 3 &&
+							document
+								.getElementById("bookmark-status")
+								.textContent.includes("only while this page is open"),
+						"Storage failure lost the bookmark or its temporary status",
+					);
+				} finally {
+					Storage.prototype.setItem = write;
+				}
+				time = 1.375;
+				window.dispatchEvent(new Event("pagehide"));
+				assert(localStorage.getItem(resumeKey) === "1375", "Page exit lost the latest position");
+				localStorage.setItem(resumeKey, "4500");
+				window.dispatchEvent(new Event("pagehide"));
+				assert(
+					localStorage.getItem(resumeKey) === "4500",
+					"Closing a stale tab rewound a different tab",
+				);
+				time = 12;
+				ended = true;
+				mediaEvent("ended");
+				window.dispatchEvent(new Event("pagehide"));
+				assert(
+					localStorage.getItem(resumeKey) === "0",
+					"Completion did not clear the resume point",
+				);
+				assert(
+					document.getElementById("clock").textContent === "0:00:12 / 0:00:12",
+					"Duration is wrong",
+				);
+				result.textContent = "PASS";
+			} catch (error) {
+				result.textContent = "FAIL: " + error.message;
+				throw error;
+			}
+		</script>
+	</body>
+</html>
