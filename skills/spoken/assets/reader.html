@@ -1,0 +1,106 @@
+<!doctype html>
+<!-- Spoken reader code and original artwork
+MIT License
+
+Copyright (c) 2026 Squid Quarters
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+<html lang="{{lang}}">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width,initial-scale=1" />
+		<title>{{title}}</title>
+		<link rel="stylesheet" href="reader.css" />
+		<script src="player.js" defer></script>
+	</head>
+	<body>
+		<a class="skip" href="#transcript">Skip to transcript</a>
+		<header class="masthead"><h1>{{title}}</h1></header>
+		<div id="player" class="player" role="region" aria-label="Audio player">
+			<div class="console">
+				<audio controls preload="metadata" src="{{first}}" aria-label="Narration"></audio>
+				<div id="transport" class="transport" role="group" aria-label="Playback navigation" hidden>
+					<button id="previous-section" type="button" aria-label="Previous section">
+						Previous
+					</button>
+					<button id="backward" type="button" aria-label="Back 15 seconds">−15 s</button>
+					<button id="forward" type="button" aria-label="Forward 15 seconds">+15 s</button>
+					<button id="next-section" type="button" aria-label="Next section">Next</button>
+				</div>
+				<div id="tools" class="tools" hidden>
+					<label
+						>Speed
+						<select id="speed">
+							<option value="0.75">0.75×</option>
+							<option value="1" selected>1×</option>
+							<option value="1.25">1.25×</option>
+							<option value="1.5">1.5×</option>
+							<option value="2">2×</option>
+						</select></label
+					>
+					<label><input type="checkbox" id="follow" checked /> Follow reading</label>
+					<button id="return" type="button" aria-label="Return to audio">Return</button>
+					<button id="resume" type="button" hidden></button>
+					<button id="save-bookmark" type="button">Bookmark</button>
+					<a href="#bookmarks" aria-label="View saved bookmarks">Bookmarks</a>
+				</div>
+				<div id="progress-row" class="progress" hidden>
+					<input
+						id="position"
+						type="range"
+						min="0"
+						value="0"
+						step="1"
+						aria-label="Position in document"
+					/>
+					<span id="clock"></span>
+				</div>
+				<div id="current-section" hidden></div>
+				<div id="status" role="status"></div>
+				<div id="bookmark-status" role="status"></div>
+			</div>
+		</div>
+		<div class="layout">
+			<aside>
+				<nav aria-label="Contents">
+					<h2>Contents</h2>
+					<ol>
+						{{nav}}
+					</ol>
+				</nav>
+				<div id="bookmarks" tabindex="-1" hidden>
+					<h2>Saved bookmarks</h2>
+					<p id="bookmarks-empty">No bookmarks yet.</p>
+					<ul id="bookmark-list"></ul>
+				</div>
+				<details>
+					<summary>Audio files</summary>
+					<ul>
+						{{files}}
+					</ul>
+				</details>
+			</aside>
+			<main id="transcript" tabindex="-1">{{sections}}</main>
+		</div>
+		<script type="application/json" id="timeline">
+			{{data}}
+		</script>
+	</body>
+</html>

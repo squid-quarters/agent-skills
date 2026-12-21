@@ -902,7 +902,10 @@ class RenderTests(unittest.TestCase):
         browser.run('wait', '--fn', 'document.activeElement.scrollLeft > 0')
         self.assertEqual(browser.eval('getComputedStyle(document.querySelector("td"), "::before").content'),
                          '"Receipt: "')
-        self.assertEqual(browser.eval('document.documentElement.scrollWidth'), 375)
+        # A non-overlay scrollbar can occupy part of the 375px viewport.
+        self.assertEqual(browser.eval('window.innerWidth'), 375)
+        self.assertEqual(browser.eval('document.documentElement.scrollWidth'),
+                         browser.eval('document.documentElement.clientWidth'))
 
     def test_invalid_opening_and_duplicate_anchor_fail(self):
         html = clean_template().replace('<p class="say">Use', '<p class="say" data-reader-question>Use')

@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "source": "87fc700eb7db5542b3e0c3c05cf8d587295fa4aa4885622aa8f91a9449246a39",
+  "changes": {
+    "toc": {
+      "action": "reference"
+    },
+    "opening": {
+      "action": "rewrite",
+      "text": "We counted 42 nests this spring, up from 28 last spring. This spring’s count excludes the tidal flats.",
+      "narration": "We counted forty-two nests this spring, up from twenty-eight last spring. This spring’s count excludes the tidal flats."
+    },
+    "note": {
+      "action": "reference"
+    },
+    "folio": {
+      "action": "drop"
+    },
+    "row": {
+      "action": "reference"
+    },
+    "sources": {
+      "action": "reference"
+    }
+  }
+}

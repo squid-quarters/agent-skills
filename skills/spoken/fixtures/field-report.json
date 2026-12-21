@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "id": "field-report",
+  "title": "The return of the terns",
+  "sections": [
+    {"id": "toc", "heading": "Table of Contents", "passages": [
+      {"id": "entry", "text": "The north shore ........ 2"}
+    ]},
+    {"id": "north", "heading": "The north shore", "passages": [
+      {"id": "opening", "text": "We counted 42 nests [1] this spring."},
+      {"id": "note", "text": "Note 1. The count excludes the tidal flats."},
+      {"id": "folio", "text": "Page 2 of 3"},
+      {"id": "row", "text": "Table 1. Last spring | 28. This spring | 42."},
+      {"id": "close", "text": "By dusk the birds had settled."}
+    ]},
+    {"id": "sources", "heading": "References", "passages": [
+      {"id": "cite", "text": "Shore Survey. Field log, May."}
+    ]}
+  ]
+}

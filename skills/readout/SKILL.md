@@ -22,6 +22,12 @@ on verification where they affect the reader.
 - Draw a mechanism, branch or boundary when a picture helps the reader
   predict the outcome. Use [diagram and layout guidance](references/layout.md)
   for accessible SVG, tables and screenshots.
+- When the reader might combine parts of different proposals or change an
+  assumption that could shift your recommendation, use an
+  [interactive comparison](references/interactive-comparisons.md). Show
+  the recommendation in the initial HTML. Let readers vary one choice at
+  a time against the same example and share their exact settings. For a
+  simple difference, use a sentence, picture or table.
 - Present any decision the reader needs to answer with its options and
   consequences. Follow [choices](references/choices.md) for report-local IDs
   and a combined reply the reader can paste into the originating chat.

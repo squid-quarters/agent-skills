@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "id": "tide-notes",
+  "title": "Notes at Low Tide",
+  "lang": "en",
+  "sections": [
+    {
+      "id": "the-bank",
+      "heading": "The bank",
+      "passages": [
+        {
+          "id": "mudline",
+          "text": "The tide left a dark line along the pilings. Below it, the mud held a map of everything that had crossed since dawn."
+        },
+        {
+          "id": "small-tracks",
+          "kind": "subheading",
+          "text": "Small tracks"
+        },
+        {
+          "id": "sandpipers",
+          "text": "A pair of sandpipers worked the edge in opposite directions. They turned at the same shallow pool and carried on without meeting."
+        }
+      ]
+    },
+    {
+      "id": "the-return",
+      "heading": "The return",
+      "passages": [
+        {
+          "id": "channel",
+          "text": "Water came back up the side channel first. It made a clean edge around yesterday’s reeds and moved on toward the bank."
+        },
+        {
+          "id": "shadows",
+          "text": "From the footbridge, the last shallow pools looked like shadows. By the time I reached the other side, their edges had disappeared."
+        },
+        {
+          "id": "marker",
+          "text": "I marked the height against the lowest step and wrote the time in my notebook. The tide had covered the map, but the next one was already forming."
+        }
+      ]
+    }
+  ]
+}

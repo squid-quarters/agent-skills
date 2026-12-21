@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "id": "walking",
+  "title": "Why I Take the Long Way Home",
+  "sections": [
+    {
+      "id": "shortcut",
+      "heading": "The shortcut",
+      "passages": [
+        {
+          "id": "map",
+          "text": "The shortest route home takes eleven minutes. I know this because my phone tells me every afternoon, just as I turn the other way."
+        },
+        {
+          "id": "extra",
+          "text": "The longer route takes me past a repair shop, a bakery, and a strip of land so narrow that the city seems to have forgotten it. The difference is nine minutes."
+        }
+      ]
+    },
+    {
+      "id": "noticing",
+      "heading": "The things you start to notice",
+      "passages": [
+        {
+          "id": "chairs",
+          "text": "In the window of the repair shop, two wooden chairs face each other. Every few days one of them changes. A new seat, a different back, a leg clamped in place until the glue dries."
+        },
+        {
+          "id": "hands",
+          "text": "I used to think the man who worked there did everything by hand. Then one afternoon I saw him at a laptop, watching a video about how to fix a chair."
+        },
+        {
+          "id": "laugh",
+          "text": "I laughed, and so did he."
+        }
+      ]
+    },
+    {
+      "id": "margin",
+      "heading": "A little room in the day",
+      "passages": [
+        {
+          "id": "lesson",
+          "text": "I could tell you that walking the long way makes me more observant. The truth is, most days I get home and have no idea what I saw."
+        },
+        {
+          "id": "spare",
+          "text": "What I like is having a piece of the day that nobody expects me to use well. For nine minutes, even the map thinks I’m going the wrong way."
+        }
+      ]
+    }
+  ]
+}
