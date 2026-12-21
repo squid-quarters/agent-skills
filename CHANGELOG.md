@@ -1,15 +1,25 @@
 # Skill releases
 
-Use the full commit SHA for each install. The
-[GitHub releases](https://github.com/squid-quarters/agent-skills/releases)
-include standalone skill archives. Keep the pin for rollback.
+Use the full commit SHA with the [installation and recovery guide](README.md#install-either-skill-in-a-codex-project).
+For a ZIP install, select the named skill archive under Assets. The automatic source archives contain the whole repository.
 
-## Release candidates
+## Spoken and Readout 0.1.0
 
-- **Spoken** creates a chaptered audiobook and offline reader with local
-  narration, an editable listening script and synchronized playback.
-- **Readout** adds guidance for interactive comparisons. Readers can
-  share a custom combination alongside the existing report reply.
+Both releases use the verified commit [`59a8ab9a1b8bdafc321f4862e804ebb134fd64fa`](https://github.com/squid-quarters/agent-skills/commit/59a8ab9a1b8bdafc321f4862e804ebb134fd64fa).
+
+### [Spoken 0.1.0](https://github.com/squid-quarters/agent-skills/releases/tag/spoken-v0.1.0)
+
+Create a chaptered audiobook and offline reader with local narration, a listening edit and synchronized playback.
+
+- [`skills/spoken`](https://github.com/squid-quarters/agent-skills/tree/59a8ab9a1b8bdafc321f4862e804ebb134fd64fa/skills/spoken) · [`spoken-v0.1.0.zip`](https://github.com/squid-quarters/agent-skills/releases/download/spoken-v0.1.0/spoken-v0.1.0.zip)
+- ZIP SHA-256 `294904dbb5aed50839722cd305bba2d67937b20dacecb69415e871533469655d`
+
+### [Readout 0.1.0](https://github.com/squid-quarters/agent-skills/releases/tag/readout-v0.1.0)
+
+Create offline reports with report-local replies. The new comparison guide shows how readers can vary assumptions and share custom settings.
+
+- [`skills/readout`](https://github.com/squid-quarters/agent-skills/tree/59a8ab9a1b8bdafc321f4862e804ebb134fd64fa/skills/readout) · [`readout-v0.1.0.zip`](https://github.com/squid-quarters/agent-skills/releases/download/readout-v0.1.0/readout-v0.1.0.zip)
+- ZIP SHA-256 `5cfcb11d2f415b2333cf3a9b932c8b20954f24ac2feb6e5e6f925c948d85b898`
 
 ## Earlier Readout snapshot
 
