@@ -11,11 +11,24 @@ into an offline HTML report. Readers can try
 [interactive comparisons](skills/readout/references/interactive-comparisons.md)
 and copy their answers back to chat.
 
-## Install either skill in a Codex project
+[WoW Forever](skills/wow-forever/SKILL.md) helps players and addon authors
+diagnose missing buttons, compare UI layouts and plan changes across
+characters. It works with player observations, a local Windows inventory
+or an optional ForeverKit report. The game addon is separate.
 
-Choose `spoken` or `readout` and copy the full commit SHA for that skill from
-the [release record](CHANGELOG.md). Run the following from the consumer
-project root. Repeat in a fresh staging directory to install the other skill.
+## Install a skill
+
+Each folder under `skills/` includes its own `SKILL.md` entry point.
+Use the same complete folder with any agent that supports directory-based
+skills. The shell example stages the skill first, then shows a Codex
+project installation. With another host, use its discovery folder or
+point it at the staged `SKILL.md` and keep its sibling files together.
+
+For `spoken` or `readout`, copy the full commit SHA from the
+[release record](CHANGELOG.md). For the unreleased `wow-forever` skill,
+use a reviewed full commit SHA that contains its directory. Set `skill`
+and `pin` below. Run from the consumer project root. Use a fresh
+staging directory for each installation.
 Keep staging and backups outside the project and skill discovery paths.
 
 ```sh
@@ -27,7 +40,7 @@ dest="$project/.agents/skills/$skill"
 
 (
   set -eu
-  case "$skill" in spoken|readout) ;; *) exit 1 ;; esac
+  case "$skill" in spoken|readout|wow-forever) ;; *) exit 1 ;; esac
   git clone https://github.com/squid-quarters/agent-skills.git "$stage/source"
   git -C "$stage/source" checkout --detach "$pin"
   test "$(git -C "$stage/source" rev-parse HEAD)" = "$pin"
@@ -35,11 +48,14 @@ dest="$project/.agents/skills/$skill"
   tar -xf "$stage/skill.tar" -C "$stage"
   test -f "$stage/skills/$skill/SKILL.md"
   test -f "$stage/skills/$skill/LICENSE"
-  if test "$skill" = readout; then
-    test -x "$stage/skills/readout/scripts/check-render.py"
-  else
-    test -f "$stage/skills/spoken/scripts/spoken.py"
-  fi
+  case "$skill" in
+    readout) test -x "$stage/skills/readout/scripts/check-render.py" ;;
+    spoken) test -f "$stage/skills/spoken/scripts/spoken.py" ;;
+    wow-forever)
+      test -f "$stage/skills/wow-forever/scripts/inspect_client.py"
+      test -f "$stage/skills/wow-forever/scripts/read_report.py"
+      test -f "$stage/skills/wow-forever/fixtures/warrior.lua" ;;
+  esac
 )
 ```
 
@@ -54,8 +70,10 @@ mkdir -p "$project/.agents/skills"
 test ! -e "$dest" && test ! -L "$dest" && mv "$stage/skills/$skill" "$dest"
 ```
 
-Start a fresh Codex session from this project. Select `$spoken` or `$readout`
-and verify it resolves to this project's `.agents/skills/<name>/SKILL.md`.
+Start a fresh session. In Codex, select `$spoken`, `$readout` or
+`$wow-forever` and verify it resolves to the installed
+`.agents/skills/<name>/SKILL.md`. In another agent, verify the resolved
+skill path using its own discovery mechanism.
 Keep the previous copy until the appropriate smoke check succeeds. Record
 the new pin alongside your project’s installation notes.
 
@@ -113,14 +131,31 @@ for the originating chat. With clipboard access denied, select the text in
 the reply field and copy it by hand. See the
 [layout guide](skills/readout/references/layout.md) for manual checks.
 
+## Check WoW Forever
+
+With Python 3.9 or newer, run this from the same shell. It needs no
+game installation, account, network connection or third-party packages.
+
+```sh
+python3 -B "$dest/scripts/read_report.py" "$dest/fixtures/warrior.lua"
+python3 -B -m unittest discover -s "$dest/tests"
+```
+
+Ask the agent why the sample warrior's first Defensive Stance button
+looks empty. It should distinguish Secondary's saved spell at slot 85
+from the same spell on Berserker's page at 97. It should leave the
+macro at 61 alone and explain that the sample cannot prove the cause.
+See the [report guide](skills/wow-forever/references/foreverkit.md)
+for the optional in-game workflow.
+
 ## Recover from a failed install or update
 
-If discovery or the smoke check fails after an update, close the Codex
+If discovery or the smoke check fails after an update, close the agent
 session, move the failed directory from `"$dest"` to `"$stage/failed"`, and
 move `"$stage/previous"` back to `"$dest"`. Recover the prior SHA from
 `"$stage/previous.pin"`. Compare the
 restored directory against an extraction from that pin, including the
-checker’s executable mode for Readout. Start a fresh Codex session to confirm discovery
+checker’s executable mode for Readout. Start a fresh session to confirm discovery
 at the expected path and repeat the smoke check. For a failed first install,
 move the added directory out of discovery and confirm the skill’s entry is
 gone in a fresh session.
@@ -134,6 +169,10 @@ Use Python 3.12 and the browser setup above. From a source checkout, run
 The browser checks use isolated Chromium sessions. Follow the
 [phone check](skills/spoken/references/workflow.md#check-a-phone) to
 assess screen-off playback on a real device.
+
+For WoW Forever, run `python3 -B -m unittest discover -s skills/wow-forever/tests`
+from the source checkout. Keep its [MIT license](skills/wow-forever/LICENSE)
+and [origin record](skills/wow-forever/PROVENANCE.md) with the skill.
 
 The repository is [MIT licensed](LICENSE). Keep Readout’s
 [distribution terms](skills/readout/LICENSE), [original MIT notice](skills/readout/NOTICE)

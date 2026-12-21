@@ -1,6 +1,6 @@
 # Skill releases
 
-Use the full commit SHA with the [installation and recovery guide](README.md#install-either-skill-in-a-codex-project).
+Use the full commit SHA with the [installation and recovery guide](README.md#install-a-skill).
 For a ZIP install, select the named skill archive under Assets. The automatic source archives contain the whole repository.
 
 ## Spoken and Readout 0.1.0
