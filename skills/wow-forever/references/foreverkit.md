@@ -1,6 +1,16 @@
-# ForeverKit 0.1
+# ForeverKit 0.1 and 0.2
 
-ForeverKit is a separate prototype that runs in WoW. Use its commands only when that version is installed. This skill runs outside the game. Either can be installed independently. No network service or polling process connects them.
+ForeverKit is a separate prototype that runs in WoW. Confirm the installed version before suggesting its commands. The original spell and layout commands work in both versions. Charcoal requires 0.2. This skill runs outside the game. Either can be installed independently. No network service or polling process connects them.
+
+## Preview a Charcoal layout in 0.2
+
+Charcoal is the optional appearance layer in ForeverKit 0.2. Warriors start with it on. Other characters can join with `/fkit ui on`. Check `/fkit ui` before suggesting changes. The character opt-in and shared Charcoal positions are separate from Blizzard Edit Mode layout selection and from spell protection.
+
+Ask which part of the fight should stay clear and which information must be visible. Consider chat, the minimap, players with long names and the largest raid. Close Blizzard Edit Mode first. Use `/fkit edit` outside combat to preview the party and raid anchor, player, target and focus. The **Bars & map** view moves visible bars and the minimap. Blizzard Edit Mode still controls the raid grid, scale, aura options and which bars are visible. Changing the sample size only changes the preview.
+
+To propose positions from a description or the addon's separate local preview, use a plain chat command such as `/fkit edit c1-20-20-840-340-335-660-335`. Explain the proposed placement before offering the command. The first number is the sample raid size (10, 20 or 40). The remaining integers are three x/y pairs in thousandths of the UI width and height, measured right and up from the bottom left. Each coordinate must be between 0 and 1000. In order, the pairs place the top left of the raid and party frames, the player frame center and the target frame center. The example puts the group near the left edge and separates the unit frames below center. Allow for frame extents and confirm the result at the player's actual UI scale.
+
+Save or cancel an existing Charcoal draft first. Pasting the command opens a new draft. It leaves other positions intact. **Save** applies the positions across participating characters. After saving, use `/reload` to write the positions to disk. **Cancel** discards the draft. **Reset all** followed by **Save** restores defaults for all shared positions, including bars and the minimap. Preserve prior positions before replacing a custom layout. To stop using the appearance on just this character, use `/fkit ui off` and then `/reload`. This leaves spell saves intact. The FK1 report cannot show the layout or tell you which appearance is active.
 
 ## Try the reader without a game installation
 
