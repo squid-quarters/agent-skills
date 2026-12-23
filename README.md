@@ -163,7 +163,8 @@ The repository is [MIT licensed](LICENSE). Keep Readout’s
 [MIT license](skills/readout/LICENSE), which names both copyright holders,
 and its [origin record](skills/readout/PROVENANCE.md) with it. Reports keep
 the same license text embedded. A report made with Readout 0.1.0 carries the
-earlier notice, so check it with the version that made it. Spoken includes its [MIT license](skills/spoken/LICENSE),
+earlier notice, so check it with the version that made it, which needs
+agent-browser 0.26.0. Spoken includes its [MIT license](skills/spoken/LICENSE),
 [origin record](skills/spoken/PROVENANCE.md) and the
 [Fraunces font license](skills/spoken/assets/OFL.txt). Voice models and
 runtime dependencies are separate downloads with their own terms.

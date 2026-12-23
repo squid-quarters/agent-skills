@@ -3,14 +3,12 @@
 Use the full commit SHA with the [installation and recovery guide](README.md#install-either-skill-in-a-codex-project).
 For a ZIP install, select the named skill archive under Assets. The automatic source archives contain the whole repository.
 
-## Readout 0.2.0
+## [Readout 0.2.0](https://github.com/squid-quarters/agent-skills/releases/tag/readout-v0.2.0)
 
 Uses the verified commit [`2a687767b8c65320ec505c75637b8a1fc99f0b27`](https://github.com/squid-quarters/agent-skills/commit/2a687767b8c65320ec505c75637b8a1fc99f0b27).
 Spoken stays at 0.1.0.
 
-### [Readout 0.2.0](https://github.com/squid-quarters/agent-skills/releases/tag/readout-v0.2.0)
-
-Create offline reports with one headline and at most one short paragraph on each slide, pictures first, and live controls where a reader would want to change something. The checker runs on agent-browser 0.26.0 and 0.45.1. A report made with 0.1.0 needs the 0.1.0 checker.
+Create offline reports with one headline and at most one short paragraph on each slide, pictures first, and live controls where a reader would want to change something. The checker runs on agent-browser 0.26.0 and 0.45.1. A report made with 0.1.0 needs the 0.1.0 checker, which needs agent-browser 0.26.0.
 
 - [`skills/readout`](https://github.com/squid-quarters/agent-skills/tree/2a687767b8c65320ec505c75637b8a1fc99f0b27/skills/readout) · [`readout-v0.2.0.zip`](https://github.com/squid-quarters/agent-skills/releases/download/readout-v0.2.0/readout-v0.2.0.zip)
 - ZIP SHA-256 `5df2ecba5cd7e1ac5eb1c08f18e78633bc261f3c1d1bdc25e83ede972f2ddaf5`
