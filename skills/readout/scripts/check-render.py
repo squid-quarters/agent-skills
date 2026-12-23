@@ -20,7 +20,7 @@ headline that leads with a count ("Five rules ..."), counts work items, is built
 ("X, not Y") or reads as a slogan (under five words, two sentences, a colon or dash before a
 punchline, Title Case), a question outside a decision slide, a slide that counts work items
 three times or more, counts about the readout itself, stock filler and teaser phrases, a run of
-clipped sentences of three words or fewer, a headline or line that starts with a code (R-1, OPS-123) before
+clipped sentences of three words or fewer, a headline or line that starts with a code (R-1, ABC-123) before
 saying what it is, a sentence over 35 words, a card over 60, a table column of short quoted
 fragments and text that points at the layout ("the second row is", "as above"). They also hold
 the paragraph to 45 words, or 32 beside a figure, and the whole slide to 80 words, table cells
@@ -147,7 +147,7 @@ HEADLINE_PATTERNS = (
      'a summary headline'),
 )
 # A code from the source, a tracker or the deck: one letter and a number (R-1, S7, D41), or two to five
-# letters, a hyphen and a number (OPS-123, CVE-2024-3094). Letters run into a number with no hyphen (EC2, FY25,
+# letters, a hyphen and a number (ABC-123, CVE-2024-3094). Letters run into a number with no hyphen (EC2, FY25,
 # ES2022) are more often names than ids, so they pass. Quotes, brackets and bullets before it are skipped.
 CODE = re.compile(r'^[\s"“‘\'(\[•·–—-]*((?:[A-Z]-?|[A-Z]{2,5}-)\??\d+[a-z]?)(?!\w)')
 # Tokens of that shape that are everyday words: quarters and halves of a year, percentiles and priorities (P95, P1),
@@ -1273,7 +1273,7 @@ def main(argv=None):
     parser.add_argument('--out', help='folder for the screenshots (default: a new temporary folder)')
     copy_mode = parser.add_mutually_exclusive_group()
     copy_mode.add_argument('--no-copy', action='store_true', help='skip advisory wording patterns')
-    copy_mode.add_argument('--strict-copy', action='store_true', help='fail on wording patterns')
+    copy_mode.add_argument('--strict-copy', action='store_true', help='fail on wording patterns and word limits')
     parser.add_argument('--no-screenshots', action='store_true',
                         help='check only, for a quick second run after a fix')
     args = parser.parse_args(argv)

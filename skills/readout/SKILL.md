@@ -58,9 +58,11 @@ that changes nothing they care about: keep a fixed fact or a simple
 difference in a sentence, picture or table.
 
 The design is yours. Shape each control around the thing being judged, make
-it beautiful, and let reports differ. What holds every time: your
-recommendation on first load, one change at a time against a common example,
-and an exact combination that is easy to share.
+it beautiful, and let reports differ. What holds every time: the first view
+shows your recommendation, anyone can work the controls, they fit the report,
+they stay still until used, and each one earns its place. When the reader is
+putting a choice together, also let them change one thing at a time against a
+common example, and make the exact result easy to share.
 
 Read [interactive comparisons](references/interactive-comparisons.md) for
 how to design controls, show a fair baseline and test the result. A preview
@@ -93,7 +95,8 @@ repeats the drawing.
 ## Build
 
 1. Copy the [HTML template](assets/template.html) into the report's output
-   location. Replace its tab title and every sample section. Keep the
+   location. Replace its tab title, the report name in `data-report-id` and
+   every sample section. Keep the
    template notice, the content policy, the shared controls, styles and
    scripts. Set one accent colour for the topic.
 2. Put the single paragraph in `p.say`. The template indents its first line
@@ -129,7 +132,8 @@ as notes. Fix a note about length, and weigh the others against the reader.
 
 Look at every captured slide. Check for uneven gaps in justified lines,
 crowded tables and labels too small to read. Try any trace with motion
-enabled and reduced, and use each live control. Check the claims and the
+enabled and reduced. The render check does not try live controls, so work
+each one yourself by pointer and keyboard. Check the claims and the
 diagram meaning against the sources. Then read the headlines in order. They
 should tell someone what changes, who it affects and whether the proposal
 still does what they asked. If the automated check cannot run, use the

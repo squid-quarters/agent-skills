@@ -43,9 +43,11 @@ dest="$project/.agents/skills/$skill"
     test -f "$stage/skills/spoken/scripts/spoken.py"
   fi
 )
+printf 'Staging folder: %s\n' "$stage"
 ```
 
-Continue only if staging succeeded. Look for an existing copy in the skill
+Keep that path until the checks below pass. Recovery needs it, and a new
+shell does not remember `$stage`. Continue only if staging succeeded. Look for an existing copy in the skill
 picker. When updating a project installation, close the session, move the
 old directory at `"$dest"` to `"$stage/previous"` and save the prior full SHA
 in `"$stage/previous.pin"`. Preserve any existing symlink and its target
@@ -125,9 +127,18 @@ the reply field and copy it by hand. See the
 If discovery or the smoke check fails after an update, close the Codex
 session, move the failed directory from `"$dest"` to `"$stage/failed"`, and
 move `"$stage/previous"` back to `"$dest"`. Recover the prior SHA from
-`"$stage/previous.pin"`. Compare the
-restored directory against an extraction from that pin, including the
-checker’s executable mode for Readout. Start a fresh Codex session to confirm discovery
+`"$stage/previous.pin"`. Compare the restored directory against an
+extraction from that pin:
+
+```sh
+mkdir "$stage/verify"
+git -C "$stage/source" archive "$(cat "$stage/previous.pin")" "skills/$skill" | tar -xf - -C "$stage/verify"
+diff -r "$stage/verify/skills/$skill" "$dest"
+test "$skill" != readout || test -x "$dest/scripts/check-render.py"
+```
+
+No output means they match. A report made with a newer Readout needs the
+newer checker. Start a fresh Codex session to confirm discovery
 at the expected path and repeat the smoke check. For a failed first install,
 move the added directory out of discovery and confirm the skill’s entry is
 gone in a fresh session.

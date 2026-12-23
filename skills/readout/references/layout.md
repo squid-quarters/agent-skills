@@ -130,8 +130,8 @@ if both happened.
 
 The template adds Play, Pause, Resume and Replay. The trace runs once each
 time the reader asks for it. Every label and arrow stays readable at rest,
-in print, with reduced motion, without scripts and with `?motion=static` at
-the end of the address. Check the order against the evidence, and make sure
+in print, with reduced motion, without scripts and with `?motion=static`
+after the file name, before any `#D1`. Check the order against the evidence, and make sure
 the moving mark never covers a label.
 
 For any other motion, use it only to show a sequence, a state change or a

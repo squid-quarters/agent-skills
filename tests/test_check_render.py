@@ -172,7 +172,7 @@ class CopyTests(unittest.TestCase):
         for text in ('8 calls are yours. Each has a recommendation.', 'This deck has 15 slides.',
                      'Three questions for you at the end.', 'Researched over two hours.', 'Decision 2 of 8.',
                      'Two of its changes need your approval.', 'Three decisions await your answer.',
-                     'Two ops-hub changes need your approval.',
+                     'Two build-cache changes need your approval.',
                      'After six hours of research, one option stood out.'):
             with self.subTest(text=text):
                 self.assertTrue(self.findings(slide('Caching removes 22 of the 26 minutes', text)), text)
@@ -242,7 +242,7 @@ class PlainWordsTests(unittest.TestCase):
         return check_render.plain_findings(plain(*blocks, **kw))
 
     def test_codes_before_their_meaning_fail(self):
-        for block in (('h', 'R-1 blocks the release'), ('h', 'S7 needs B2 first'), 'OPS-123: the login times out.',
+        for block in (('h', 'R-1 blocks the release'), ('h', 'S7 needs B2 first'), 'ABC-123: the login times out.',
                       'D41 stays open.', 'M1 slips a week.', '(R-12) The form loses the order.',
                       'The form is fine.\nB2 drops the order.', 'S7a ships later.',
                       '“R-1” blocks the release.', '[S7] ships late.', '• B2 drops the order.',
@@ -257,7 +257,7 @@ class PlainWordsTests(unittest.TestCase):
         for block in (('h', 'The login times out after a minute'), 'The slow-build ticket CI-204 is closed.',
                       'Q3 sales fell.', 'UTF-8 names break the export.', 'H1 hiring is on plan.', '3D views load slowly.',
                       'B2B orders take a day.', 'A form loses the order.', 'I ran it twice.', 'SHA-256 hashes match.',
-                      ('cell', 'OPS-123'), 'COVID-19 closed the office.', '26 min', 'P95 latency doubled.',
+                      ('cell', 'ABC-123'), 'COVID-19 closed the office.', '26 min', 'P95 latency doubled.',
                       'P1 incidents fell to zero.', 'FY25 revenue is flat.', 'GPT-5 answers faster.',
                       'GPT-4o costs less.', 'EC2 machines cost more.', 'ES2022 syntax breaks the build.',
                       'W12 is the busiest week.', 'HTTP2 halves the requests.', 'SOC2 audits take a month.',
@@ -283,7 +283,7 @@ class PlainWordsTests(unittest.TestCase):
     def test_sources_slide_may_run_long(self):
         long = ' '.join(['ci/branch-a at 4f1c2aa,'] * 12)
         self.assertEqual(check_render.plain_findings(dict(plain(long), sources=True)), [])
-        self.assertTrue(check_render.plain_findings(dict(plain('OPS-123. The ticket.'), sources=True)))
+        self.assertTrue(check_render.plain_findings(dict(plain('ABC-123. The ticket.'), sources=True)))
 
     def test_crowded_cards_fail(self):
         self.assertEqual(self.findings(cards=['A card. ' * 30]), [])
