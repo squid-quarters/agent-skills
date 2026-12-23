@@ -140,11 +140,17 @@ cause. Start it when the reader acts, and make the still view complete.
 ## Verification
 
 The checked setup uses Python 3.12.2 and agent-browser 0.26.0 or 0.45.1 with a
-compatible Chromium runtime. The checker starts Chromium with no way to reach
-the network, so a remote file is reported and never fetched. It sets
-`AGENT_BROWSER_ARGS` to do this and keeps what that variable already holds.
-Browser arguments from an agent-browser config file don't apply during the
-check, so put any you need in the variable.
+compatible Chromium runtime. The checker launches Chromium with no way to reach
+the network, so nothing a report asks for is fetched. It reports the remote
+images, scripts, styles, fonts and frames a report uses. It doesn't report a
+script's fetch, beacon or WebSocket, which the report's offline policy
+refuses.
+
+To block the network, the checker adds to `AGENT_BROWSER_ARGS`. It keeps what
+that variable already holds, except proxy switches. Browser arguments from an
+agent-browser config file don't apply during the check, so put any you need in
+the variable. If your agent-browser settings attach to a browser that is
+already running or hosted elsewhere, the checker can't block its network.
 
 It checks the retained MIT notice and early offline policy, looks
 for hidden report sections, and uses real Tab input to check that focus

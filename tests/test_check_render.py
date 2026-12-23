@@ -703,8 +703,11 @@ class CommandTests(unittest.TestCase):
         self.assertEqual(done.returncode, 2)
         self.assertIn('nothing was rendered', done.stderr)
 
-    def test_the_browser_keeps_the_readers_own_launch_arguments(self):
-        for own, first in (('--no-sandbox', ['--no-sandbox']), ('', [])):
+    def test_the_browser_keeps_the_readers_own_launch_arguments_except_proxy_switches(self):
+        for own, first in (('--no-sandbox', ['--no-sandbox']), ('', []),
+                           ('--no-sandbox, --lang=en\n--mute-audio', ['--no-sandbox', '--lang=en', '--mute-audio']),
+                           ('--no-proxy-server,--lang=en', ['--lang=en']), ('-no-proxy-server', []),
+                           ('--proxy-auto-detect\n--proxy-pac-url=http://127.0.0.1/p,--', [])):
             with self.subTest(own=own), mock.patch.dict('os.environ', {'AGENT_BROWSER_ARGS': own}):
                 passed = check_render.Browser('unused').env['AGENT_BROWSER_ARGS'].split('\n')
                 self.assertEqual(passed, first + list(check_render.NO_NETWORK))
@@ -818,6 +821,11 @@ class RenderTests(unittest.TestCase):
         self.assertEqual(reached, set())
 
     def test_no_kind_of_request_reaches_the_network(self):
+        for own in ('', '--no-proxy-server', '--proxy-auto-detect', '--'):
+            with self.subTest(own=own), mock.patch.dict('os.environ', {'AGENT_BROWSER_ARGS': own}):
+                self.request_everything()
+
+    def request_everything(self):
         reached = set()
         to = {name: self.listener(name, reached) for name in
               ('http', 'https', 'ws', 'wss', 'frame', 'worker', 'new tab', 'turn')}

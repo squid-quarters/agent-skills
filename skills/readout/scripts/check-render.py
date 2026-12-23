@@ -38,8 +38,8 @@ It saves a screenshot of every slide in every combination (a tall slide gets one
 window-height: 04a, 04b) and a capture of the copy fallback during the interactive probe.
 Passing is not the review: look at the screenshots.
 
-Needs the `agent-browser` CLI; tested with 0.26.0 and 0.45.1. It runs its own browser session, which
-cannot reach the network, and closes it. Stdlib only.
+Needs the `agent-browser` CLI; tested with 0.26.0 and 0.45.1. It runs its own browser session and
+closes it. A browser it launches cannot reach the network. Stdlib only.
 
 Exit code: 0 clean, 1 findings, 2 the check could not run.
 """
@@ -71,6 +71,8 @@ OFFLINE_POLICY = {
 # different things in different agent-browser versions, and it never sees WebSockets, WebRTC or new tabs.
 NO_NETWORK = ('--proxy-server=http://127.0.0.1:9', '--proxy-bypass-list=<-loopback>',
               '--webrtc-ip-handling-policy=disable_non_proxied_udp')
+# Chromium ranks some of these above --proxy-server wherever they stand, and reads nothing after a bare --.
+OVERRIDES_NO_NETWORK = re.compile(r'--?(no-proxy-server|proxy-[a-z-]+)(=.*)?|--', re.I)
 CSP_PRAGMA = 'content-security-policy'
 HTML_SPACE = ' \t\n\r\f'
 
@@ -1044,9 +1046,11 @@ class Browser:
         self.session = f'readout-check-{os.getpid()}-{secrets.token_hex(3)}'
         self.started = False
         # On every command, because agent-browser restarts the browser when its launch arguments change.
-        # Last, because Chromium keeps the last value of a repeated switch.
-        own = os.environ.get('AGENT_BROWSER_ARGS')
-        self.env = os.environ | {'AGENT_BROWSER_ARGS': '\n'.join(([own] if own else []) + list(NO_NETWORK))}
+        # Last, because Chromium keeps the last value of a repeated switch. The reader's proxy switches are
+        # left out. agent-browser splits the variable at commas and newlines.
+        own = [arg.strip() for arg in re.split(r'[,\n]', os.environ.get('AGENT_BROWSER_ARGS', ''))]
+        own = [arg for arg in own if arg and not OVERRIDES_NO_NETWORK.fullmatch(arg)]
+        self.env = os.environ | {'AGENT_BROWSER_ARGS': '\n'.join([*own, *NO_NETWORK])}
 
     def run(self, *args, stdin=None):
         self.started = True
