@@ -7,9 +7,11 @@ helps authors prepare PDFs and articles before local Kokoro synthesis. You
 can also align an existing recording.
 
 [Readout](skills/readout/SKILL.md) turns findings, explanations and decisions
-into an offline HTML report. Readers can try
-[interactive comparisons](skills/readout/references/interactive-comparisons.md)
-and copy their answers back to chat.
+into an offline HTML report. Each slide has one headline, with a figure, a
+short paragraph or both. A decision says what changes for the people it affects, and
+what happens if the reader declines. Readers can step through a flow, try
+[live controls](skills/readout/references/interactive-comparisons.md) and copy
+their answers back to chat.
 
 ## Install either skill in a Codex project
 
@@ -98,6 +100,8 @@ The installer can select a newer browser over time.
 From the same consumer project and shell, create a finished synthetic sample
 from the installed template. Open the resulting HTML with browser networking
 disabled to check that the report renders and its navigation works offline.
+The check covers the slide shape and the layout. `--strict-copy` also fails
+the sample on wording and length, which are notes by default.
 
 ```sh
 sed -e 's/<title>Readout Template<\/title>/<title>Library Returns<\/title>/' \
@@ -107,7 +111,10 @@ python3 -B "$dest/scripts/check-render.py" "$stage/sample.html" \
   --strict-copy --out "$stage/screenshots"
 ```
 
-Inspect the desktop and phone captures in both themes. Choose answers, open
+Inspect the desktop and phone captures in both themes. In the open report,
+select **Play flow** under the diagram on the second slide. The button is
+absent when your system asks for reduced motion, and the diagram reads the
+same without it. Choose answers, open
 **Reply**, and use **Copy reply** to copy the visible lines, such as `library-hours D1: A`,
 for the originating chat. With clipboard access denied, select the text in
 the reply field and copy it by hand. See the
@@ -136,9 +143,10 @@ The browser checks use isolated Chromium sessions. Follow the
 assess screen-off playback on a real device.
 
 The repository is [MIT licensed](LICENSE). Keep Readout’s
-[distribution terms](skills/readout/LICENSE), [original MIT notice](skills/readout/NOTICE)
-and [origin record](skills/readout/PROVENANCE.md) with it. Reports keep
-the embedded notice. Spoken includes its [MIT license](skills/spoken/LICENSE),
+[MIT license](skills/readout/LICENSE), which names both copyright holders,
+and its [origin record](skills/readout/PROVENANCE.md) with it. Reports keep
+the same license text embedded. A report made with Readout 0.1.0 carries the
+earlier notice, so check it with the version that made it. Spoken includes its [MIT license](skills/spoken/LICENSE),
 [origin record](skills/spoken/PROVENANCE.md) and the
 [Fraunces font license](skills/spoken/assets/OFL.txt). Voice models and
 runtime dependencies are separate downloads with their own terms.
