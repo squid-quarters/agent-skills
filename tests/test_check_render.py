@@ -5,11 +5,16 @@ The render tests are skipped when the agent-browser CLI is not installed.
 """
 import importlib.util
 from pathlib import Path
+import re
 import shutil
+import socket
 import subprocess
 import sys
 import tempfile
+import threading
+import time
 import unittest
+from unittest import mock
 
 SKILL = Path(__file__).resolve().parents[1] / 'skills' / 'readout'
 SCRIPT = SKILL / 'scripts' / 'check-render.py'
@@ -38,7 +43,7 @@ def decision(**changes):
 def probe(**changes):
     base = {'width': 375, 'window': 800, 'scrolls': False, 'scrollWidth': 375, 'wide': [],
             'cut': [], 'chartText': [], 'samples': 0,
-            'external': [], 'accent': '#3b2bff', 'contrast': 7.06, 'barText': 'Light / dark', 'hasTheme': True,
+            'external': [], 'accent': '#2545ab', 'contrast': 8.34, 'barText': 'Light / dark', 'hasTheme': True,
             'reportId': 'library-hours', 'decisions': [], 'title': 'Hosting Readout',
             'slides': [slide('Reusing the docs set-up costs about $0 to 4 a month', n=1)]}
     return dict(base, **changes)
@@ -170,7 +175,7 @@ class CopyTests(unittest.TestCase):
         for text in ('8 calls are yours. Each has a recommendation.', 'This deck has 15 slides.',
                      'Three questions for you at the end.', 'Researched over two hours.', 'Decision 2 of 8.',
                      'Two of its changes need your approval.', 'Three decisions await your answer.',
-                     'Two ops-hub changes need your approval.',
+                     'Two build-cache changes need your approval.',
                      'After six hours of research, one option stood out.'):
             with self.subTest(text=text):
                 self.assertTrue(self.findings(slide('Caching removes 22 of the 26 minutes', text)), text)
@@ -240,7 +245,7 @@ class PlainWordsTests(unittest.TestCase):
         return check_render.plain_findings(plain(*blocks, **kw))
 
     def test_codes_before_their_meaning_fail(self):
-        for block in (('h', 'R-1 blocks the release'), ('h', 'S7 needs B2 first'), 'OPS-123: the login times out.',
+        for block in (('h', 'R-1 blocks the release'), ('h', 'S7 needs B2 first'), 'ABC-123: the login times out.',
                       'D41 stays open.', 'M1 slips a week.', '(R-12) The form loses the order.',
                       'The form is fine.\nB2 drops the order.', 'S7a ships later.',
                       '“R-1” blocks the release.', '[S7] ships late.', '• B2 drops the order.',
@@ -255,7 +260,7 @@ class PlainWordsTests(unittest.TestCase):
         for block in (('h', 'The login times out after a minute'), 'The slow-build ticket CI-204 is closed.',
                       'Q3 sales fell.', 'UTF-8 names break the export.', 'H1 hiring is on plan.', '3D views load slowly.',
                       'B2B orders take a day.', 'A form loses the order.', 'I ran it twice.', 'SHA-256 hashes match.',
-                      ('cell', 'OPS-123'), 'COVID-19 closed the office.', '26 min', 'P95 latency doubled.',
+                      ('cell', 'ABC-123'), 'COVID-19 closed the office.', '26 min', 'P95 latency doubled.',
                       'P1 incidents fell to zero.', 'FY25 revenue is flat.', 'GPT-5 answers faster.',
                       'GPT-4o costs less.', 'EC2 machines cost more.', 'ES2022 syntax breaks the build.',
                       'W12 is the busiest week.', 'HTTP2 halves the requests.', 'SOC2 audits take a month.',
@@ -281,7 +286,7 @@ class PlainWordsTests(unittest.TestCase):
     def test_sources_slide_may_run_long(self):
         long = ' '.join(['ci/branch-a at 4f1c2aa,'] * 12)
         self.assertEqual(check_render.plain_findings(dict(plain(long), sources=True)), [])
-        self.assertTrue(check_render.plain_findings(dict(plain('OPS-123. The ticket.'), sources=True)))
+        self.assertTrue(check_render.plain_findings(dict(plain('ABC-123. The ticket.'), sources=True)))
 
     def test_crowded_cards_fail(self):
         self.assertEqual(self.findings(cards=['A card. ' * 30]), [])
@@ -417,17 +422,12 @@ class ExplainingTests(unittest.TestCase):
         self.assertEqual(self.findings(EXPLAINED), [])
         self.assertEqual(self.findings(EXPLAINED, 'It takes 26 minutes.'), [])
 
-    def test_a_slide_of_fragments_fails(self):
-        for prose in ((), ('26 minutes, every build.',), ('Downloads every package.', 'Runs the tests one by one.')):
-            with self.subTest(prose=prose):
-                found = self.findings(*prose)
-                self.assertEqual(len(found), 1, found)
-                self.assertIn('nothing here explains the headline', found[0])
-        # Twelve words is enough; the answer, a decision and the sources need no explanation of their own.
-        self.assertEqual(self.findings('The build fetches every package from the internet before it runs any test.'), [])
-        self.assertTrue(self.findings('The build fetches every package from the internet before any test.'))
-        for flag in ('decision', 'answer', 'sources'):
-            self.assertEqual(self.findings('Short.', **{flag: True}), [], flag)
+    def test_short_evidence_needs_no_padding(self):
+        self.assertIn('the headline stands alone', self.findings()[0])
+        self.assertEqual(self.findings('It took 26 minutes.'), [])
+        self.assertEqual(self.findings(tableWords=8), [])
+        for flag in ('figure', 'decision', 'answer', 'sources'):
+            self.assertEqual(self.findings(**{flag: True}), [], flag)
 
     def test_a_pile_of_tallies_fails(self):
         self.assertTrue(self.findings(EXPLAINED, 'Thirteen changes merged. 46 tests pass and 9 findings were accepted.'))
@@ -442,26 +442,21 @@ class ExplainingTests(unittest.TestCase):
             with self.subTest(prose=prose):
                 self.assertEqual(self.findings(EXPLAINED, prose), [])
 
-    def test_a_page_of_prose_fails(self):
-        para = ' '.join(['The build fetches every package again because nothing is kept between one run and the next.'] * 5)
-        self.assertEqual(len(words := para.split()), 80)
-        self.assertEqual(self.findings(para), [])
-        self.assertEqual(self.findings(para, figure=True), [])
-        beside = self.findings(para, EXPLAINED, figure=True)  # 98 words beside a drawing
-        self.assertEqual(len(beside), 1, beside)
-        self.assertIn('98 words of text beside a diagram or chart', beside[0])
-        self.assertEqual(self.findings(para, EXPLAINED), [])  # the same text with no drawing is under the limit
-        full = self.findings(para, para)
-        self.assertEqual(len(full), 1, full)
-        self.assertIn('160 words of text (the limit is 150)', full[0])
-        self.assertEqual(self.findings(para, para, decision=True), [])  # options and their costs take room
+    def test_paragraph_and_slide_word_limits(self):
+        for limit, pictured in ((45, False), (32, True)):
+            para = 'word ' * limit
+            self.assertEqual(self.findings(para, paragraphs=[para], figure=pictured), [])
+            para += 'extra'
+            self.assertIn(f'limit is {limit}', self.findings(para, paragraphs=[para], figure=pictured)[0])
         # Words in table cells count like any other text, so moving sentences into a table does not hide them.
-        self.assertEqual(self.findings(para, tableWords=70), [])
-        tabled_up = self.findings(para, tableWords=71)
-        self.assertEqual(len(tabled_up), 1, tabled_up)
-        self.assertIn('151 words of text (the limit is 150)', tabled_up[0])
-        self.assertIn('91 words of text beside a diagram', self.findings(para, tableWords=11, figure=True)[0])
-        self.assertEqual(self.findings(para, para, figure=True, decision=True), [])
+        self.assertEqual(self.findings('word ' * 20, tableWords=60), [])
+        self.assertIn('81 words of text (the limit is 80)', self.findings('word ' * 20, tableWords=61)[0])
+        self.assertIn('limit is 80', self.findings('word ' * 81, decision=True)[0])
+
+    def test_a_quoted_question_ends_its_sentence(self):
+        text = 'The open question is “Should agents ask first?” I recommend yes, because asking costs a minute.'
+        self.assertEqual(len(check_render.sentences(text)), 2)
+        self.assertEqual(len(check_render.sentences('They asked “Is it safe?” before they went on.')), 1)
 
     def test_clipped_sentences_run_together_fail(self):
         for prose in ('The cache is cold on every build. Simple. Fast. Free.', 'The slide is cut. Gone. Done.'):
@@ -482,25 +477,25 @@ class ExplainingTests(unittest.TestCase):
         self.assertEqual(self.findings(EXPLAINED, 'So why is the build slow?', decision=True), [])
         self.assertEqual(self.findings(EXPLAINED, 'The prompt asks “Overwrite the saved copy?” on every run.'), [])
 
-    def test_a_flow_left_in_words_fails_without_a_diagram(self):
+    def test_a_flow_in_words_suggests_a_diagram_without_requiring_one(self):
         chain = ('The build fetches the code, then downloads every package, then runs the tests one after another '
                  'on one machine.')
         arrows = 'fetch -> download -> test'
         for prose, text in ((chain, None), (EXPLAINED, EXPLAINED + ' ' + arrows), (EXPLAINED, 'A → B → C')):
             with self.subTest(prose=prose, text=text):
-                found = self.findings(prose, text=text)
-                self.assertEqual(len(found), 1, found)
-                self.assertIn('describes a flow in words', found[0])
-                self.assertEqual(self.findings(prose, text=text, figure=True), [])
-                self.assertEqual(self.findings(prose, text=text, decision=True), [])
+                self.assertEqual(self.findings(prose, text=text), [])
+                case = explained(prose, text=text)
+                self.assertIn('describes a flow in words', check_render.deck_notes(probe(slides=[case]))[0])
+                for flag in ('figure', 'decision', 'sources'):
+                    self.assertEqual(check_render.deck_notes(probe(slides=[dict(case, **{flag: True})])), [])
         for prose in ('The next clean build then breaks for no visible reason.',
                       'Someone splits the tests again now and then, and the build then stays fast.',
                       'The cache key maps a branch -> a folder.'):
             with self.subTest(prose=prose):
-                self.assertEqual(self.findings(EXPLAINED, prose), [])
+                self.assertEqual(check_render.deck_notes(probe(slides=[explained(EXPLAINED, prose)])), [])
 
     def test_explaining_findings_are_part_of_the_copy_check(self):
-        self.assertTrue(check_render.copy_findings([explained('Short.')]))
+        self.assertTrue(check_render.copy_findings([explained()]))
         self.assertEqual(check_render.copy_findings([explained(EXPLAINED)]), [])
 
 
@@ -536,18 +531,51 @@ class DiagramTests(unittest.TestCase):
                 self.assertIn('slide 3: the diagram', found[0])
                 self.assertEqual(check_render.render_findings(probe(diagrams=[diagram(**change)]), '375 px light'), [])
 
-    def test_a_deck_with_no_picture_or_too_many_slides_is_a_note(self):
+    def test_notes_suggest_pictures_and_smaller_tables_without_limiting_slides(self):
         four = [slide('A plain statement of the finding', n=i) for i in range(1, 5)]
         self.assertEqual(len(check_render.deck_notes(probe(slides=four))), 1)
         self.assertIn('no slide has a diagram', check_render.deck_notes(probe(slides=four))[0])
         self.assertEqual(check_render.deck_notes(probe(slides=four[:3])), [])
         self.assertEqual(check_render.deck_notes(probe(slides=four[:3] + [dict(four[3], figure=True)])), [])
         many = [dict(slide('A plain statement of the finding', n=i), figure=True) for i in range(1, 14)]
-        self.assertEqual(check_render.deck_notes(probe(slides=many[:12])), [])
-        self.assertIn('13 slides', check_render.deck_notes(probe(slides=many))[0])
+        self.assertEqual(check_render.deck_notes(probe(slides=many)), [])
+        for rows, columns, noted in ((4, 4, False), (5, 2, True), (3, 5, True)):
+            with self.subTest(rows=rows, columns=columns):
+                table = [{'cells': ['x'] * rows}] * columns
+                notes = check_render.deck_notes(probe(slides=[explained(EXPLAINED, tables=[table])]))
+                self.assertEqual(['large table' in note for note in notes], [True] * noted)
+
+
+class LicenseTests(unittest.TestCase):
+    def test_one_license_file_names_both_holders_and_the_template_embeds_it(self):
+        root = (SKILL.parents[1] / 'LICENSE').read_text()
+        ours = 'Copyright (c) 2026 Squid Quarters\n'
+        self.assertIn(ours, root)
+        text = (SKILL / 'LICENSE').read_text()
+        self.assertEqual(text, root.replace(ours, 'Copyright (c) 2026 Dois Koh\n' + ours))
+        self.assertIn(text.strip(), TEMPLATE.read_text())
+
+    def test_file_names_are_portable_and_only_one_carries_terms(self):
+        files = [path for path in SKILL.rglob('*') if path.is_file() and '__pycache__' not in path.parts]
+        terms = re.compile('licen[cs]e|copying|copyright|eula|notice|patent', re.I)
+        self.assertEqual([path.name for path in files if terms.search(path.name)], ['LICENSE'])
+        for path in files:
+            for name in path.relative_to(SKILL).parts:
+                self.assertRegex(name, r'\A[A-Za-z0-9._-]+\Z')
 
 
 class DocumentTests(unittest.TestCase):
+    def test_one_title_no_subtitle_one_paragraph_and_ordered_steps(self):
+        def issues(**changes):
+            return check_render.document_findings(probe(slides=[dict(explained(), **changes)]))
+        self.assertEqual(issues(paragraphs=['Yes.'], flows=[['2', '1'], list('12345678')]), [])
+        for headlines in ([], [''], ['One', 'Two']):
+            self.assertIn('exactly one title', issues(headlines=headlines)[0])
+        self.assertIn('subtitle', issues(subtitles=1)[0])
+        self.assertIn('one paragraph', issues(paragraphs=['A', 'B'])[0])
+        for steps in ([], ['1', '1'], ['2'], ['0'], list('123456789')):
+            self.assertIn('in order from 1', issues(flows=[steps])[0])
+
     def test_clean_probe_passes(self):
         self.assertEqual(check_render.document_findings(probe()), [])
         self.assertEqual(check_render.render_findings(probe(), '375 px light'), [])
@@ -675,6 +703,18 @@ class CommandTests(unittest.TestCase):
         self.assertEqual(done.returncode, 2)
         self.assertIn('nothing was rendered', done.stderr)
 
+    def test_the_browser_keeps_the_readers_own_launch_arguments_except_proxy_switches(self):
+        for own, first in (('--no-sandbox', ['--no-sandbox']), ('', []),
+                           ('--no-sandbox, --lang=en\n--mute-audio', ['--no-sandbox', '--lang=en', '--mute-audio']),
+                           ('--no-sandbox,--disable-features=Translate,HttpsUpgrades',
+                            ['--no-sandbox', '--disable-features=Translate,HttpsUpgrades']),
+                           ('--no-proxy-server,--lang=en', ['--lang=en']), ('-no-proxy-server', []),
+                           ('--no-proxy-server,', []), ('--proxy-bypass-list=a.test,b.test', []), ('--,', []),
+                           ('--proxy-auto-detect\n--proxy-pac-url=http://127.0.0.1/p,--', [])):
+            with self.subTest(own=own), mock.patch.dict('os.environ', {'AGENT_BROWSER_ARGS': own}):
+                passed = check_render.Browser('unused').env['AGENT_BROWSER_ARGS'].split('\n')
+                self.assertEqual(passed, first + list(check_render.NO_NETWORK))
+
     def test_canonical_policy_passes_and_ambiguous_metadata_fails_before_launch(self):
         html = clean_template()
         pragma = 'http-equiv="Content-Security-Policy"'
@@ -726,14 +766,91 @@ class RenderTests(unittest.TestCase):
         browser.run('open', page.as_uri() + fragment)
         return browser
 
+    @staticmethod
+    def page_of(*slides):
+        return '<body><main>' + ''.join(f'<section class="slide">{s}</section>' for s in slides) + '</main></body>'
+
+    def probed(self, *slides):
+        return self.browser(self.page_of(*slides)).eval(check_render.PROBE)
+
     def test_neutral_deck_captures_each_section_at_both_sizes_and_themes(self):
         shots = self.root / 'shots'
         done = self.check(clean_template(), '--strict-copy', '--out', str(shots))
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         for width in (375, 1280):
             for theme in ('light', 'dark'):
-                for section in range(1, 6):
+                for section in range(1, TEMPLATE.read_text().count(' data-sample>') + 1):
                     self.assertTrue(list(shots.glob(f'{width}-{theme}-{section:02d}*.png')))
+
+    def listener(self, name, reached, kind=socket.SOCK_STREAM):
+        """A local port that writes its name in reached when anything connects or sends to it."""
+        server = socket.socket(socket.AF_INET, kind)
+        self.addCleanup(server.close)
+        server.bind(('127.0.0.1', 0))
+        server.settimeout(0.2)
+        if kind == socket.SOCK_STREAM:
+            server.listen()
+
+        def wait():
+            while server.fileno() != -1:
+                try:
+                    if kind == socket.SOCK_STREAM:
+                        server.accept()[0].close()
+                    else:
+                        server.recvfrom(2048)
+                    reached.add(name)
+                except TimeoutError:
+                    pass
+                except OSError:
+                    return
+        threading.Thread(target=wait, daemon=True).start()
+        return f'127.0.0.1:{server.getsockname()[1]}'
+
+    def test_a_remote_file_is_a_finding_and_is_never_fetched(self):
+        reached = set()
+        image, early, stun = (self.listener('image', reached), self.listener('preconnect', reached),
+                              self.listener('stun', reached, socket.SOCK_DGRAM))
+        html = clean_template().replace('</head>', f'<link rel="preconnect" href="http://{early}"></head>')
+        html = html.replace('<figcaption>Today', f'<img alt="" src="http://{image}/chart.png"><figcaption>Today')
+        # The report's own policy does not cover WebRTC, so only the checker can stop this one.
+        html = html.replace('</body>', f'''<script>
+          const peer = new RTCPeerConnection({{iceServers: [{{urls: 'stun:{stun}'}}]}});
+          peer.createDataChannel('x');
+          peer.createOffer().then(offer => peer.setLocalDescription(offer));
+          </script></body>''')
+        done = self.check(html, '--no-copy', '--no-screenshots')
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertIn(f'references an external asset http://{image}/chart.png', done.stdout)
+        self.assertEqual(reached, set())
+
+    def test_no_kind_of_request_reaches_the_network(self):
+        for own in ('', '--no-proxy-server', '--no-proxy-server,', '--proxy-auto-detect', '--'):
+            with self.subTest(own=own), mock.patch.dict('os.environ', {'AGENT_BROWSER_ARGS': own}):
+                self.request_everything()
+
+    def request_everything(self):
+        reached = set()
+        to = {name: self.listener(name, reached) for name in
+              ('http', 'https', 'ws', 'wss', 'frame', 'worker', 'new tab', 'turn')}
+        to['stun'] = self.listener('stun', reached, socket.SOCK_DGRAM)
+        # No offline policy here: the page may ask for anything, and the browser has to refuse.
+        browser = self.browser(f'''<body><img src="http://{to['http']}/image.png"><iframe src="http://{to['frame']}/"></iframe>
+          <script>
+          fetch('https://{to['https']}/data.json').catch(() => 0);
+          new WebSocket('ws://{to['ws']}/');
+          new WebSocket('wss://{to['wss']}/');
+          new Worker(URL.createObjectURL(new Blob(["fetch('http://{to['worker']}/')"])));
+          const peer = new RTCPeerConnection({{iceServers: [{{urls: 'stun:{to['stun']}'}},
+            {{urls: 'turn:{to['turn']}?transport=tcp', username: 'u', credential: 'c'}}]}});
+          peer.createDataChannel('x');
+          peer.createOffer().then(offer => peer.setLocalDescription(offer));
+          </script></body>''')
+        asked = browser.requested_assets('')
+        browser.eval(f"window.open('http://{to['new tab']}/'); true")
+        time.sleep(2)
+        self.assertEqual(reached, set())
+        self.assertIn(f"http://{to['http']}/image.png", asked)
+        self.assertIn(f"https://{to['https']}/data.json", asked)
 
     def test_breakage_is_reported_even_when_wording_lint_is_disabled(self):
         html = clean_template().replace('href="#return-policy"', 'href="#missing-source"', 1)
@@ -742,11 +859,11 @@ class RenderTests(unittest.TestCase):
           <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree">
           <style>@import "missing.css";</style>
           </head>''')
-        html = html.replace('<figcaption>', '''
+        html = html.replace('<figcaption>Today', '''
           <img alt="" srcset="data:image/gif;base64,R0lGODlhAQABAAAAACw= 1x,https://example.invalid/image.png 2x">
           <div style="width:900px;height:4px;background:URL(local.png)"></div>
-          <figcaption>''')
-        html = html.replace('aria-describedby="route-desc"', 'aria-describedby="wrong"')
+          <figcaption>Today''')
+        html = html.replace('aria-describedby="scan-desc"', 'aria-describedby="wrong"')
         html = html.replace("if (e.key === 'ArrowRight' || e.key === 'PageDown')", "if (e.key === 'x')")
         done = self.check(html, '--no-copy', '--no-screenshots')
         self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
@@ -838,7 +955,8 @@ class RenderTests(unittest.TestCase):
 
     def test_missing_notice_and_policy_fail_preflight(self):
         html = clean_template()
-        notice = (SKILL / 'NOTICE').read_text()
+        notice = (SKILL / 'LICENSE').read_text()
+        self.assertIn(notice, html)
         for broken, expected in (
             (html.replace(notice, ''), 'missing the complete bundled MIT notice'),
             (html.replace('http-equiv="Content-Security-Policy"', 'data-policy="ignored"'), 'offline Content Security Policy'),
@@ -876,44 +994,254 @@ class RenderTests(unittest.TestCase):
 
     def test_clipped_text_and_overlapping_tiny_diagram_labels_fail(self):
         html = clean_template().replace('</style>', '''
-          .s-answer .lede { white-space: nowrap; }
+          .slide p.say:not(figure *) { white-space: nowrap; }
           .dg .lbl { font-size: 6px; }
           </style>''')
-        html = html.replace('x="269" y="141">Closed', 'x="94" y="141">Closed')
+        html = html.replace('<text class="sub" x="210" y="62">', '<text class="sub" x="210" y="44">', 1)
         done = self.check(html, '--no-copy', '--no-screenshots')
         self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
         for finding in ('text runs off the screen', 'has text on top of other text', 'renders at'):
             self.assertIn(finding, done.stdout)
 
-    def test_wide_diagram_and_mobile_table_stay_usable(self):
-        html = clean_template().replace('<figure class="diagram">', '''
-          <figure class="diagram wide"><div class="frame" tabindex="0" role="region" aria-label="Return routes">''')
-        html = html.replace('viewBox="0 0 340 240"', 'viewBox="0 0 960 240"')
-        html = html.replace('</svg>\n        <figcaption>', '</svg></div>\n        <figcaption>')
-        html = html.replace('<div class="src">', '''
-          <table class="table"><thead><tr><th scope="col">Place</th><th scope="col">Receipt</th></tr></thead>
-            <tbody><tr><th scope="row">Desk</th><td data-label="Receipt">Immediate</td></tr></tbody></table>
-          <div class="src">''')
-        done = self.check(html, '--no-copy', '--no-screenshots')
-        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+    def test_wide_diagram_scrolls_by_keyboard_in_a_named_frame(self):
+        html = clean_template()
         browser = self.browser(html)
         browser.run('focus', '.diagram.wide .frame')
         browser.run('press', 'ArrowRight')
         browser.run('wait', '--fn', 'document.activeElement.scrollLeft > 0')
-        self.assertEqual(browser.eval('getComputedStyle(document.querySelector("td"), "::before").content'),
-                         '"Receipt: "')
         # A non-overlay scrollbar can occupy part of the 375px viewport.
         self.assertEqual(browser.eval('window.innerWidth'), 375)
         self.assertEqual(browser.eval('document.documentElement.scrollWidth'),
                          browser.eval('document.documentElement.clientWidth'))
+        done = self.check(html.replace('class="frame" tabindex="0"', 'class="frame"'), '--no-copy', '--no-screenshots')
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertIn('keyboard-focusable frame with an accessible name', done.stdout)
 
-    def test_invalid_opening_and_duplicate_anchor_fail(self):
-        html = clean_template().replace('<p class="say">Use', '<p class="say" data-reader-question>Use')
+    def test_phone_table_keeps_each_value_beside_its_heading(self):
+        browser = self.browser(clean_template().replace('>12 h</td>', '>From <strong>12 h</strong> today</td>', 1))
+        beside = """(() => {
+            const strong = document.querySelector('.table td strong');
+            const cell = strong.closest('td');
+            const before = document.createRange(), after = document.createRange();
+            before.selectNodeContents(strong.previousSibling);
+            after.selectNodeContents(strong.nextSibling);
+            const [left, middle, right] = [before, strong, after].map(node => node.getBoundingClientRect());
+            const box = cell.getBoundingClientRect();
+            return {
+                heading: getComputedStyle(cell, '::before').content,
+                oneLine: Math.max(left.top, middle.top, right.top) - Math.min(left.top, middle.top, right.top) < 2,
+                inOrder: left.left < middle.left && middle.left < right.left,
+                valueColumn: left.left > box.left + box.width / 3 && Math.abs(right.right - box.right) < 2,
+            };
+        })()"""
+        self.assertEqual(browser.eval(beside),
+                         {'heading': '"Longest wait"', 'oneLine': True, 'inOrder': True, 'valueColumn': True})
+        self.assertTrue(browser.eval("""(() => {
+            const row = document.querySelector('.table tr.pick');
+            const plain = document.querySelector('.table tbody tr:not(.pick)');
+            return getComputedStyle(row).backgroundColor !== getComputedStyle(plain).backgroundColor;
+        })()"""))
+
+    def test_phone_table_still_names_its_values_without_scripts(self):
+        html = clean_template()
+        browser = self.browser(html[:html.index('<script>')] + '</body></html>')
+        self.assertEqual(browser.eval("""(() => {
+            const cell = document.querySelector('.table td');
+            return [getComputedStyle(cell).display, getComputedStyle(cell, '::before').content];
+        })()"""), ['block', '"Cost a year: "'])
+
+    def test_phone_options_and_answers_stay_inside_their_card(self):
+        browser = self.browser(clean_template(), '#D2')
+        browser.eval("""Object.defineProperty(navigator, 'clipboard', {value: undefined});
+            document.querySelector('#D2 .option.rec .copy-answer').click(); true""")
+        browser.run('wait', '--fn', '!document.querySelector("#D2 .option.rec .copy-value").hidden')
+        self.assertEqual(browser.eval("""(() => {
+            const card = document.querySelector('#D2 .option.rec');
+            const box = card.getBoundingClientRect();
+            const parts = [...card.querySelectorAll('h3, .costs, .flag, .choose, .copy-answer, .copy-status, .copy-value')]
+                .map(el => [el.className || 'h3', el.getBoundingClientRect()]).sort((a, b) => a[1].top - b[1].top);
+            const faults = parts.filter(([, r]) => r.left < box.left || r.right > box.right || r.bottom > box.bottom);
+            parts.slice(1).forEach(([name, r], i) => { if (r.top < parts[i][1].bottom - 1) faults.push([name + ' overlaps']); });
+            return faults.map(fault => fault[0]);
+        })()"""), [])
+
+    def test_only_the_paragraph_is_indented_and_justified(self):
+        browser = self.browser(clean_template().replace(
+            '<p class="say">The scanner price covers',
+            '<p class="say">Run <code>tools/scan --slot main-branch</code> first. The scanner price covers').replace(
+            '>Early borrowers</td>', '><p>Early borrowers</p></td>', 1).replace(
+            '<ul class="src">', '<ul class="src"><li><p>A source entry in a paragraph.</p></li>'))
+        self.assertEqual(browser.eval("""(() => {
+            const setting = selector => {
+                const style = getComputedStyle(document.querySelector(selector));
+                return [style.textAlign === 'justify', parseFloat(style.textIndent) > 0, style.hyphens];
+            };
+            return {
+                prose: setting('#D1 p.say'), last: getComputedStyle(document.querySelector('#D1 p.say')).textAlignLast,
+                path: setting('p.say:has(code)'), code: setting('p.say code')[2],
+                cost: setting('.option .costs'), cell: setting('.table td p'), source: setting('.src p'),
+                caption: setting('figcaption'), tagIndent: getComputedStyle(document.querySelector('p .tag')).textIndent,
+            };
+        })()"""), {
+            'prose': [True, True, 'auto'], 'last': 'start', 'path': [False, True, 'auto'], 'code': 'manual',
+            'cost': [False, False, 'manual'], 'cell': [False, False, 'manual'], 'source': [False, False, 'manual'],
+            'caption': [False, False, 'manual'], 'tagIndent': '0px'})
+
+    def test_an_unverified_claim_does_not_look_observed(self):
+        for theme in ('light', 'dark'):
+            with self.subTest(theme=theme):
+                browser = self.browser(clean_template().replace('<html lang="en">', f'<html lang="en" data-theme="{theme}">'))
+                self.assertEqual(browser.eval("""(() => {
+                    const p = document.querySelector('p.say');
+                    const color = name => {
+                        const tag = p.appendChild(document.createElement('span'));
+                        tag.className = name;
+                        return getComputedStyle(tag).color;
+                    };
+                    const observed = color('tag');
+                    return ['inferred', 'unverified', 'call', 'open'].filter(name => color('tag ' + name) === observed);
+                })()"""), [])
+
+    def test_trace_can_pause_replay_or_stay_static(self):
+        html = clean_template()
+        browser = self.browser(html)
+        self.assertTrue(browser.eval('document.querySelector(".flow-control").hidden'))
+        browser.run('set', 'media', 'light')
+        browser.run('open', 'about:blank')
+        browser.run('open', (self.root / 'interactive.html').as_uri())
+        play = """(() => { const control = document.querySelector('.flow-control');
+                           control.click(); return control.textContent; })()"""
+        self.assertEqual(browser.eval('document.querySelector(".flow-control").textContent'), 'Play flow')
+        self.assertEqual(browser.eval('document.querySelector(".trace").getAnimations().length'), 0)
+        self.assertEqual(browser.eval(play), 'Pause flow')
+        self.assertEqual(browser.eval(play), 'Resume flow')
+        self.assertTrue(browser.eval("""[...document.querySelectorAll('.trace')].every(
+            el => el.getAnimations()[0].playState === 'paused')"""))
+        self.assertEqual(browser.eval(play), 'Pause flow')
+        self.assertTrue(browser.eval("""(() => {
+            const [first, ...rest] = [...document.querySelectorAll('.trace')].map(el => el.getAnimations()[0]);
+            first.finish();
+            const button = document.querySelector('.flow-control');
+            button.click();
+            button.click();
+            const continued = first.playState === 'finished' && rest.every(a => a.playState === 'running');
+            rest.forEach(a => a.finish());
+            return continued;
+        })()"""))
+        self.assertEqual(browser.eval('document.querySelector(".flow-control").textContent'), 'Replay flow')
+        self.assertEqual(browser.eval(play), 'Pause flow')
+        browser.run('set', 'media', 'light', 'reduced-motion')
+        self.assertTrue(browser.eval("""(async () => {
+            await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+            return document.querySelector('.flow-control').hidden &&
+                   !document.querySelector('.trace').getAnimations().length;
+        })()"""))
+        browser.run('set', 'media', 'light')
+        browser.run('open', (self.root / 'interactive.html').as_uri() + '?motion=static')
+        self.assertFalse(browser.eval('!!document.querySelector(".flow-control, .trace")'))
+        self.assertEqual(browser.eval('document.querySelectorAll("[data-flow] .edge").length'), 3)
+        self.assertFalse(browser.eval('document.getElementById("reply-toggle").hidden'))
+
+    def test_a_control_that_uses_an_arrow_key_keeps_the_slide_in_place(self):
+        browser = self.browser(clean_template().replace('<ol>', '<div id="dial" role="slider" tabindex="0">Dial</div><ol>'))
+        pressed = """(() => {
+            const dial = document.getElementById('dial');
+            dial.scrollIntoView({behavior: 'instant'});
+            const before = scrollY;
+            dial.dispatchEvent(new KeyboardEvent('keydown', {key: 'ArrowRight', bubbles: true, cancelable: true}));
+            return scrollY !== before;
+        })()"""
+        self.assertTrue(browser.eval(pressed))
+        browser.eval("""document.getElementById('dial').addEventListener('keydown', e => e.preventDefault()); true""")
+        self.assertFalse(browser.eval(pressed))
+
+    def test_slide_shape_and_duplicate_anchors_fail_without_wording_checks(self):
+        html = clean_template().replace('</h1>', '</h1><h3>Detail</h3><p>More.</p>', 1)
+        html = html.replace('data-step="1"', 'data-step="2"', 1)
         html = html.replace('id="evidence"', 'id="return-policy"')
         done = self.check(html, '--no-copy', '--no-screenshots')
         self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
-        self.assertIn('duplicate anchor', done.stdout)
-        self.assertIn('reader question must be a single paragraph', done.stdout)
+        for message in ('slide 1: remove the subtitle', 'slide 1: keep at most one paragraph',
+                        'slide 2: number the traced connectors', 'duplicate anchor'):
+            self.assertIn(message, done.stdout)
+
+    def test_source_titles_do_not_use_the_running_word_budget(self):
+        source = ('<li><a href="https://example.com/builds">Build timings from the main branch</a>'
+                  ' · Recorded on the trial branch.</li>')
+        sources = '<ul class="src">' + source * 16 + '</ul>'
+        linked = sources + '<p><a href="https://example.com/trial">Open the trial results here.</a></p>'
+        within, over = self.probed(sources, linked)['slides']
+        self.assertEqual(check_render.explaining_findings(within), [])
+        self.assertIn('85 words of text (the limit is 80)', check_render.explaining_findings(over)[0])
+
+    def test_only_marked_samples_and_quotations_are_left_out_of_the_limits(self):
+        side = '<div class="panel"><h3>Inbox</h3>' + '<p>The kitchen order for Friday is running late again.</p>' * 12 + '</div>'
+        own = '<p class="say">Pick the one you would open first.</p>'
+        caption = '<figcaption>The left one hides the sender.</figcaption>'
+        rule = '<h2>Deleting</h2>' + '<p>Ask before you delete anything that someone else made.</p>' * 12
+
+        def limits(found):
+            return [f for f in check_render.document_findings(found)
+                    if any(rule in f for rule in ('paragraph', 'subtitle', 'one title'))]
+
+        found = self.probed(
+            f'<h2>Senders are easier to find on the right</h2><figure><div data-exact>{side}{side}</div>{caption}</figure>',
+            f'<h2>This is the rule you would approve</h2>{own}<blockquote data-exact>{rule}</blockquote>')
+        self.assertEqual(limits(found), [])
+        for slide in found['slides']:
+            self.assertEqual(check_render.explaining_findings(slide), [])
+            self.assertGreater(slide['exactWords'], 80)
+        found = self.probed(
+            f'<h2>An unmarked figure is the slide itself</h2><figure>{side}{side}{caption}</figure>',
+            f'<h2>So is an unmarked quotation</h2>{own}<blockquote>{rule}</blockquote>')
+        for n, slide in enumerate(found['slides'], 1):
+            self.assertTrue([f for f in limits(found) if f.startswith(f'slide {n}')], limits(found))
+            self.assertTrue(check_render.explaining_findings(slide))
+
+    def test_marked_text_is_left_out_wherever_it_sits_and_counted_even_when_hidden(self):
+        words = 'Ask before you delete anything that someone else made. ' * 12  # 108 words
+        exact = f'<blockquote data-exact><p>{words}See D?1.</p></blockquote>'
+        slides = (
+            f'<ol><li>{exact}</li></ol>',
+            f'<table><tr><th>Now</th><th>New</th></tr><tr><td>{exact}</td><td>{exact}</td></tr></table>',
+            f'<figure><div class="panel"><h3 data-exact>Rule</h3><div data-exact>{words}</div></div></figure>',
+            f'<figure><svg data-exact viewBox="0 0 9 9"><title>Rule</title><text>{words}</text></svg></figure>',
+            f'<figure><div data-exact><div hidden>{words}</div></div></figure>',
+            f'<figure data-exact><p>{words}</p></figure>')
+        browser = self.browser(self.page_of(*(f'<h2>Agents would ask first</h2>{s}' for s in slides)))
+        before = browser.eval('document.body.innerHTML')
+        found = browser.eval(check_render.PROBE)
+        self.assertEqual(browser.eval('document.body.innerHTML'), before)
+        *honoured, ignored = found['slides']
+        self.assertEqual([s['exactWords'] for s in honoured], [110, 220, 109, 108, 108])
+        for slide in honoured:
+            self.assertEqual(check_render.explaining_findings(slide), [])
+            self.assertNotIn('Ask before', slide['own'])
+        self.assertEqual(check_render.placeholder_findings(found), [])
+        self.assertTrue(check_render.explaining_findings(ignored))
+        self.assertIn('slide 6: data-exact does nothing on <figure>', ' '.join(check_render.deck_notes(found)))
+
+    def test_a_marked_sample_is_photographed_as_the_reader_sees_it(self):
+        lines = ''.join(f'<div>line {n}</div>' for n in range(60))
+        html = clean_template()
+        start, end = html.index('<section class="slide'), html.index('</main>')
+        page = self.root / 'scrolled.html'
+        page.write_text(html[:start] + '<section class="slide"><h2>The warning comes last</h2><figure><div data-exact id="log" '
+                        f'style="height:90px;overflow:auto">{lines}</div></figure></section>' + html[end:]
+                        .replace('</body>', '<script>log.scrollTop = log.scrollHeight</script></body>'))
+        seen = []
+
+        class Watching(check_render.Browser):
+            def run(self, *args, **kwargs):
+                if args[0] == 'screenshot':
+                    seen.append(self.eval('document.getElementById("log").scrollTop'))
+                return super().run(*args, **kwargs)
+
+        with mock.patch.object(check_render, 'Browser', Watching):
+            findings, _ = check_render.check(page, self.root / 'shots')
+        self.assertEqual(findings, [])
+        self.assertEqual(len(seen), 4)
+        self.assertTrue(all(top > 0 for top in seen), seen)
 
     def test_screenshot_write_failure_is_an_execution_error(self):
         out = self.root / 'blocked'
@@ -923,16 +1251,17 @@ class RenderTests(unittest.TestCase):
         self.assertIn('could not run', done.stderr)
         self.assertEqual(out.read_text(), 'sentinel')
 
-    def test_wording_is_advice_unless_requested_as_a_gate(self):
-        html = clean_template().replace('The desk issues receipts during opening hours', 'Overview')
-        html = html.replace('Use the desk if you need a receipt as soon as you return the book.',
-                            'Why visit the desk? It gives you a receipt as soon as you return the book.')
-        for flags, status, expected in (((), 0, 'NOTE: Copy:'),
-                                        (('--strict-copy',), 1, 'question the reader cannot answer')):
+    def test_wording_and_length_are_advice_unless_requested_as_a_gate(self):
+        html = clean_template().replace('Most evening returns would clear without staff', 'Overview')
+        html = html.replace('A worn tag will not scan, so that book still waits for the desk.',
+                            'Why wait for the desk? ' + 'The scanner cannot read a worn tag on its own. ' * 4)
+        for flags, status, shown in (((), 0, True), (('--no-copy',), 0, False), (('--strict-copy',), 1, True)):
             with self.subTest(flags=flags):
                 done = self.check(html, *flags, '--no-screenshots')
                 self.assertEqual(done.returncode, status, done.stdout + done.stderr)
-                self.assertIn(expected, done.stdout)
+                for expected in ('question the reader cannot answer', 'is a label', 'in a paragraph (the limit is 32)'):
+                    self.assertEqual(expected in done.stdout, shown, done.stdout)
+                self.assertEqual('NOTE: Copy:' in done.stdout, not flags)
 
 
 if __name__ == '__main__':

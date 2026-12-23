@@ -6,6 +6,11 @@ three lines at 1280 px, sample slides left in from the template, external assets
 internal links, an accent too light for white text, arrow keys or the light/dark
 switch not working.
 
+A slide fails when it does not have exactly one title, when it has a subtitle or more than one
+paragraph, or when the steps of a traced flow are not numbered from 1. What is marked data-exact
+(text to approve in a <blockquote>, samples inside a <figure>) is left out of these rules and of the
+word limits, and a note says how many words that was.
+
 A diagram (svg class "dg") fails when its text renders under 11 px at either width, runs outside
 the drawing, overlaps other text or spills out of its box, when a connector is slanted, when it
 has more than nine boxes, or when it lacks role="img", a <title> or a <desc>.
@@ -15,14 +20,11 @@ headline that leads with a count ("Five rules ..."), counts work items, is built
 ("X, not Y") or reads as a slogan (under five words, two sentences, a colon or dash before a
 punchline, Title Case), a question outside a decision slide, a slide that counts work items
 three times or more, counts about the readout itself, stock filler and teaser phrases, a run of
-clipped sentences of three words or fewer, a headline or line that starts with a code (R-1, OPS-123) before
+clipped sentences of three words or fewer, a headline or line that starts with a code (R-1, ABC-123) before
 saying what it is, a sentence over 35 words, a card over 60, a table column of short quoted
-fragments and text that points at the layout ("the second row is", "as above"). A slide fails
-when it only has fragments (no sentence of twelve words or more that explains its point), and
-when it describes a flow in words (arrows typed in the text, or "then ... then") with no
-diagram on it. A slide also fails when it is a page of prose: over 150 words of running text,
-table cells included, or over 90 beside a diagram or chart (a decision slide and the sources
-are left alone).
+fragments and text that points at the layout ("the second row is", "as above"). They also hold
+the paragraph to 45 words, or 32 beside a figure, and the whole slide to 80 words, table cells
+and option costs included. The title, link names in the sources and status tags do not count.
 
 Decision sections use report-local IDs in order (D1, D2, ...), matching fragments, and
 one native copy control per option. Each of two or more options has a tradeoff, and one
@@ -30,13 +32,14 @@ is recommended. The checker exercises keyboard selection, copying an answer or a
 and denied-clipboard fallback.
 Placeholder IDs are structural findings even when wording checks are disabled. It notes,
 without failing, slides taller than the desktop window, a report with no diagram or chart,
-and a report of more than twelve slides.
+a flow left in words and a table worth splitting.
 
 It saves a screenshot of every slide in every combination (a tall slide gets one per
 window-height: 04a, 04b) and a capture of the copy fallback during the interactive probe.
 Passing is not the review: look at the screenshots.
 
-Needs the `agent-browser` CLI. It runs its own browser session and closes it. Stdlib only.
+Needs the `agent-browser` CLI; tested with 0.26.0 and 0.45.1. It runs its own browser session and
+closes it. A browser it launches cannot reach the network. Stdlib only.
 
 Exit code: 0 clean, 1 findings, 2 the check could not run.
 """
@@ -63,6 +66,13 @@ OFFLINE_POLICY = {
     'script-src': {"'unsafe-inline'"}, 'img-src': {'data:', 'blob:'},
     'base-uri': {"'none'"}, 'form-action': {"'none'"},
 }
+# Nothing a report asks for may leave the machine. Chromium gets a proxy that refuses every connection,
+# loopback included, and may not send WebRTC around it. `network route` cannot do this: its patterns mean
+# different things in different agent-browser versions, and it never sees WebSockets, WebRTC or new tabs.
+NO_NETWORK = ('--proxy-server=http://127.0.0.1:9', '--proxy-bypass-list=<-loopback>',
+              '--webrtc-ip-handling-policy=disable_non_proxied_udp')
+# Chromium ranks some of these above --proxy-server wherever they stand, and reads nothing after a bare --.
+OVERRIDES_NO_NETWORK = re.compile(r'--?(no-proxy-server|proxy-[a-z-]+)(=.*)?|--', re.I)
 CSP_PRAGMA = 'content-security-policy'
 HTML_SPACE = ' \t\n\r\f'
 
@@ -114,7 +124,7 @@ class ReportHead(HTMLParser):
 
 
 def standalone_findings(path):
-    notice = Path(__file__).resolve().parents[1].joinpath('NOTICE').read_text(encoding='utf-8').strip()
+    notice = Path(__file__).resolve().parents[1].joinpath('LICENSE').read_text(encoding='utf-8').strip()
     report = ReportHead(notice)
     report.feed(Path(path).read_text(encoding='utf-8-sig'))
     findings = []
@@ -145,7 +155,7 @@ HEADLINE_PATTERNS = (
      'a summary headline'),
 )
 # A code from the source, a tracker or the deck: one letter and a number (R-1, S7, D41), or two to five
-# letters, a hyphen and a number (OPS-123, CVE-2024-3094). Letters run into a number with no hyphen (EC2, FY25,
+# letters, a hyphen and a number (ABC-123, CVE-2024-3094). Letters run into a number with no hyphen (EC2, FY25,
 # ES2022) are more often names than ids, so they pass. Quotes, brackets and bullets before it are skipped.
 CODE = re.compile(r'^[\s"“‘\'(\[•·–—-]*((?:[A-Z]-?|[A-Z]{2,5}-)\??\d+[a-z]?)(?!\w)')
 # Tokens of that shape that are everyday words: quarters and halves of a year, percentiles and priorities (P95, P1),
@@ -156,16 +166,16 @@ EVERYDAY_CODES = re.compile(r'^(Q[1-4]|H[12]|P\d+|W\d{1,2}|UTF-\d+|SHA-\d+|AES-\
 MAX_SENTENCE_WORDS = 35  # most should be under 25; the room is for one that joins a cause to its effect
 MAX_CARD_WORDS = 60
 MIN_HEADLINE_WORDS = 5
-MIN_EXPLAINING_WORDS = 12  # a slide explains its point in at least one sentence this long
 MAX_TALLIES = 2  # counts of work items on one slide
 MIN_DIAGRAM_TEXT = 11  # px, as rendered
 MAX_DIAGRAM_BOXES = 9
-MANY_SLIDES = 12
-# Running text on one slide, table cells included, headline apart. Past this a slide is a page of prose: it makes two points,
-# or it describes in words something a diagram would show. Beside a diagram or chart the limit is lower, because
-# the drawing already shows how it works and the text is there to say why it matters.
-MAX_SLIDE_WORDS = 150
-MAX_WORDS_BESIDE_FIGURE = 90
+MAX_FLOW_STEPS = 8  # connectors a reader follows in one trace
+# The length of a slide, title apart. Past these it makes two points, or describes in words what a figure would show.
+# Beside a figure the paragraph is shorter, because the drawing already shows how it works.
+MAX_PARAGRAPH_WORDS = 45
+MAX_WORDS_BESIDE_FIGURE = 32
+MAX_SLIDE_WORDS = 80
+MAX_TABLE_SIDE = 4  # columns or rows, before a table is worth splitting
 
 # A count: a number word, or digits. "One" is left out: a single thing is not a tally.
 NUMBER_WORDS = (r'(?:(?:twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)(?:-(?:one|two|three|four|five|six|seven|'
@@ -319,10 +329,14 @@ PROBE = (r"""
     for (let parent = el; parent; parent = parent.parentElement) opacity *= +getComputedStyle(parent).opacity;
     return opacity > 0.1;
   };
+  // A sample in a figure, or the exact text to approve, is not the slide's own prose. The author has to
+  // mark it, and deck_notes says how much was left out. Marked elements leave the page while the slide's
+  // wording is read, so nothing can count them by accident.
+  const EXACT = 'blockquote[data-exact], figure [data-exact]';
   const contentFaults = [];
   if (slides.length && !accessible(main)) contentFaults.push('the report main landmark is hidden or unavailable to assistive technology.');
   for (const [i, slide] of slides.entries()) {
-    const heads = [...slide.querySelectorAll('h1, h2, [role="heading"]')];
+    const heads = [...slide.querySelectorAll('h1, h2, [role="heading"]')].filter(h => !h.closest(EXACT));
     if (!main?.contains(slide) || !accessible(slide) || !heads.some(h => accessible(h) && h.textContent.trim())) {
       contentFaults.push(`slide ${i + 1}: put an accessible heading and slide inside the visible report landmark.`);
     } else if (!visiblyPresent(slide) || !heads.some(visiblyPresent)) {
@@ -337,8 +351,11 @@ PROBE = (r"""
   }
   const BLOCKS = 'h1, h2, h3, p, li, td, th, dt, dd, figcaption, .name, .flag, .cost';
   const CARDS = '.opt, .option, .panel, .row';
-  // A block's words without its provenance tags, which are labels and not part of a sentence.
-  const untagged = el => { const c = el.cloneNode(true); for (const t of c.querySelectorAll('.tag')) t.remove(); return c.textContent.replace(/\s+/g, ' ').trim(); };
+  const textWithout = (el, selector) => {
+    const copy = el.cloneNode(true);
+    for (const match of copy.querySelectorAll(selector)) match.remove();
+    return copy.textContent.replace(/\s+/g, ' ').trim();
+  };
   const slideOf = el => slides.findIndex(s => s.contains(el)) + 1;
   const say = el => {
     const name = (el.getAttribute('class') || '').trim(), cls = name ? '.' + name.split(/\s+/).join('.') : '';  // an SVG element's className is not a string
@@ -352,10 +369,10 @@ PROBE = (r"""
   };
   const wide = [];
   for (const el of document.body.querySelectorAll('*')) {
-    if (el.closest('svg') || el.classList.contains('orb')) continue;
+    if (el.closest('svg')) continue;
     const r = el.getBoundingClientRect();
     if (!r.width || !r.height) continue;
-    if ((r.right > width + 1 || r.left < -1) && !(el.closest('.orb'))) wide.push(el);
+    if (r.right > width + 1 || r.left < -1) wide.push(el);
   }
   const deepest = wide.filter(el => !wide.some(o => o !== el && el.contains(o)));
   // Text can run off the screen inside a box that fits it, where a slide clips its overflow.
@@ -424,9 +441,6 @@ PROBE = (r"""
     if (ids.has(el.id)) duplicates.add(el.id);
     ids.add(el.id);
   }
-  const readers = [...document.querySelectorAll('[data-reader-question]')];
-  const opening = readers.length === 1 && readers[0].matches('p') && slides[0]?.contains(readers[0])
-    && readers[0].nextElementSibling?.matches('h1') && readers[0].innerText.trim().endsWith('?') ? readers[0] : null;
   for (const a of document.querySelectorAll('a[href]')) {
     const href = a.getAttribute('href').trim();
     if (!a.textContent.trim() && !a.getAttribute('aria-label')?.trim() && !a.querySelector('img[alt]:not([alt=""])')) links.push('an unnamed link');
@@ -505,40 +519,34 @@ PROBE = (r"""
       boxes: homes.length, slanted: [...svg.querySelectorAll('.edge')].filter(slanted).length,
     };
   });
-  return {
-    diagrams,
-    width, window: window.innerHeight, scrolls: doc.scrollWidth > width + 1, scrollWidth: doc.scrollWidth,
-    wide: deepest.filter(el => doc.scrollWidth > width + 1 || clipped(el)).slice(0, 8).map(el => ({ slide: slideOf(el), what: say(el) })),
-    chartText: chartText.slice(0, 8),
-    cut: cut.slice(0, 8).map(el => ({ slide: slideOf(el), what: say(el) })),
-    samples: document.querySelectorAll('[data-sample]').length,
-    external: [...new Set(external.map(full))],
-    duplicates: [...duplicates],
-    links: [...new Set(links)],
-    invalidOpening: readers.length > 0 && !opening,
-    contentFaults,
-    accent, contrast,
-    title: document.title.trim(),
-    barText: bar ? bar.innerText.trim() : '',
-    hasTheme: !!document.getElementById('theme'),
-    reportId: document.querySelector('main')?.getAttribute('data-report-id') || '',
-    decisions: [...document.querySelectorAll('.decision')].map(d => ({
-      slide: slideOf(d), id: d.getAttribute('data-id') || '',
-      anchor: (d.closest('.slide') || {}).id || '',
-      options: d.querySelectorAll(':scope > .option').length,
-      recommended: d.querySelectorAll(':scope > .option.rec').length,
-      costed: [...d.querySelectorAll(':scope > .option')].filter(o => o.querySelector('.costs')?.textContent.trim()).length,
-      copyable: [...d.querySelectorAll(':scope > .option')].filter(o => {
-        const buttons = o.querySelectorAll('button.copy-answer[type="button"]');
-        const button = buttons[0];
-        return buttons.length === 1 && !button.disabled && button.tabIndex === 0 && visiblyPresent(button) && accessible(button)
-          && button.textContent.trim() && button.getBoundingClientRect().width > 0;
-      }).length,
-    })),
-    slides: slides.map((s, i) => ({
-      n: i + 1, top: s.offsetTop, height: s.offsetHeight, text: s.innerText,
-      decision: !!s.querySelector('.decision'), sources: !!s.querySelector('.src'), answer: s.classList.contains('s-answer'),
-      figure: !!s.querySelector('svg.dg, .chart svg'),
+  const marked = [...document.querySelectorAll(EXACT)].filter(e => !e.parentElement.closest(EXACT));
+  const wordsIn = el => {  // every word, whether or not this width shows it
+    let n = 0;
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode())
+      if (!node.parentElement.closest('script, style, title, desc')) n += (node.textContent.match(/\S*[\p{L}\p{N}]\S*/gu) || []).length;
+    return n;
+  };
+  const seen = slides.map((s, i) => ({
+    n: i + 1, top: s.offsetTop, height: s.offsetHeight, text: s.innerText,
+    exactWords: marked.filter(e => s.contains(e)).reduce((n, e) => n + wordsIn(e), 0),
+    unusedMarks: [...s.querySelectorAll('[data-exact]')].filter(e => !e.closest(EXACT)).map(say),
+    decision: !!s.querySelector('.decision'), sources: !!s.querySelector('.src'), answer: s.classList.contains('s-answer'),
+    figure: !!s.querySelector('figure:not(:empty), svg.dg, .chart svg'),
+    flows: [...s.querySelectorAll('figure[data-flow]')].map(figure =>
+      [...figure.querySelectorAll('.edge[data-step]')].map(edge => edge.getAttribute('data-step'))),
+    ids: [...s.querySelectorAll('.decision[data-id]')].map(d => d.getAttribute('data-id').trim()),
+    lines: Math.max(0, ...[...s.querySelectorAll('h1, h2')].filter(h => !h.closest(EXACT)).map(lines)),
+  }));
+  const holes = marked.map(e => { const hole = document.createComment(''); e.replaceWith(hole); return hole; });
+  let wording;
+  try {
+    wording = slides.map(s => ({
+      own: s.innerText,
+      subtitles: [...s.querySelectorAll('h3:not(.option h3), h4, h5, h6, .subtitle, .sub:not(svg *), .kicker, .eyebrow, .meta, .reader-question')].length,
+      // Option names and costs are fields of the decision, not paragraphs.
+      paragraphs: [...s.querySelectorAll('p, .say:not(p)')].filter(p =>
+        !p.matches('.option .costs, .reader-question') && !p.querySelector('p')).map(p => textWithout(p, '.tag')),
       headlines: [...s.querySelectorAll('h1, h2')].map(h => h.innerText.trim().replace(/\s+/g, ' ')),
       // Blocks of running text, outermost first, for sentence length and what a line starts with.
       // lead is false for a table cell after the first, where a column of ids may follow its heading.
@@ -558,15 +566,47 @@ PROBE = (r"""
         } }
         return cols.map(cells => ({ head: cells.filter(c => c.head).map(c => c.text).join(' '), cells: cells.filter(c => !c.head) }));
       }),
-      // Running text outside tables, for a note that points at the layout instead of saying the thing.
       // Words in table cells, which count toward the slide's limit like any other running text.
       tableWords: [...s.querySelectorAll('td, th')].filter(c => !c.closest('svg') && !c.parentElement.closest('td, th'))
         .reduce((n, c) => n + (c.innerText.match(/[^\s]*[\p{L}\p{N}][^\s]*/gu) || []).length, 0),
-      prose: [...s.querySelectorAll('p, li, dd, figcaption, caption')].filter(b => b !== opening && !b.closest('svg, td, th') && !b.parentElement.closest('p, li, dd, figcaption, caption'))
-        .map(untagged),
-      ids: [...s.querySelectorAll('.decision[data-id]')].map(d => d.getAttribute('data-id').trim()),
-      lines: Math.max(0, ...[...s.querySelectorAll('h1, h2')].map(lines)),
+      // Status tags and the names of linked sources are labels. What a source entry says about itself still counts.
+      prose: [...s.querySelectorAll('p, li, dd, figcaption, caption, .say:not(:has(p))')].filter(b => !b.closest('svg, td, th') && !b.parentElement.closest('p, li, dd, figcaption, caption'))
+        .map(b => textWithout(b, b.closest('.src') ? '.tag, a' : '.tag, .src a')),
+    }));
+  } finally {
+    holes.forEach((hole, i) => hole.replaceWith(marked[i]));
+  }
+  return {
+    diagrams,
+    width, window: window.innerHeight, scrolls: doc.scrollWidth > width + 1, scrollWidth: doc.scrollWidth,
+    wide: deepest.filter(el => doc.scrollWidth > width + 1 || clipped(el)).slice(0, 8).map(el => ({ slide: slideOf(el), what: say(el) })),
+    chartText: chartText.slice(0, 8),
+    cut: cut.slice(0, 8).map(el => ({ slide: slideOf(el), what: say(el) })),
+    marked: marked.length,
+    samples: document.querySelectorAll('[data-sample]').length,
+    external: [...new Set(external.map(full))],
+    duplicates: [...duplicates],
+    links: [...new Set(links)],
+    contentFaults,
+    accent, contrast,
+    title: document.title.trim(),
+    barText: bar ? bar.innerText.trim() : '',
+    hasTheme: !!document.getElementById('theme'),
+    reportId: document.querySelector('main')?.getAttribute('data-report-id') || '',
+    decisions: [...document.querySelectorAll('.decision')].map(d => ({
+      slide: slideOf(d), id: d.getAttribute('data-id') || '',
+      anchor: (d.closest('.slide') || {}).id || '',
+      options: d.querySelectorAll(':scope > .option').length,
+      recommended: d.querySelectorAll(':scope > .option.rec').length,
+      costed: [...d.querySelectorAll(':scope > .option')].filter(o => o.querySelector('.costs')?.textContent.trim()).length,
+      copyable: [...d.querySelectorAll(':scope > .option')].filter(o => {
+        const buttons = o.querySelectorAll('button.copy-answer[type="button"]');
+        const button = buttons[0];
+        return buttons.length === 1 && !button.disabled && button.tabIndex === 0 && visiblyPresent(button) && accessible(button)
+          && button.textContent.trim() && button.getBoundingClientRect().width > 0;
+      }).length,
     })),
+    slides: slides.map((s, i) => ({ ...seen[i], ...wording[i] })),
   };
 })()
 """).replace('MIN_TEXT', str(MIN_DIAGRAM_TEXT))
@@ -613,7 +653,7 @@ def words(text):
 
 def sentences(text):
     """A block's sentences: split at a full stop, question or exclamation mark, a line break or a middle dot."""
-    return [s for s in re.split(r'(?<=[.!?])\s+|\s*\n\s*|\s+·\s+', text) if s.strip()]
+    return [s for s in re.split(r'(?<=[.!?])\s+|(?<=[.!?]["”’)])\s+(?=[A-Z“"])|\s*\n\s*|\s+·\s+', text) if s.strip()]
 
 
 def leading_code(text, ids=()):
@@ -780,26 +820,26 @@ def headline_findings(slide):
 
 
 def explaining_findings(slide):
-    """A slide of fragments, a pile of tallies, clipped sentences, a rhetorical question, a flow left in words."""
-    if 'prose' not in slide or slide.get('sources'):
+    """A slide that runs long, a headline with nothing under it, a pile of tallies, clipped sentences, a rhetorical question."""
+    if 'prose' not in slide:
         return []
     found, where = [], f"slide {slide['n']}"
     spoken = [sentences(block) for block in slide['prose']]
-    longest = max((len(words(s)) for block in spoken for s in block), default=0)
-    if longest < MIN_EXPLAINING_WORDS and not (slide.get('decision') or slide.get('answer')):
-        found.append(f'{where}: nothing here explains the headline: the slide has no sentence of '
-                     f'{MIN_EXPLAINING_WORDS} words or more. Say what happens, why it matters and what follows '
-                     '(class "say"), or fold the slide into the one it supports.')
+    limit = MAX_WORDS_BESIDE_FIGURE if slide.get('figure') else MAX_PARAGRAPH_WORDS
+    for paragraph in slide.get('paragraphs', ()):
+        size = len(words(paragraph))
+        if size > limit:
+            found.append(f'{where}: {size} words in a paragraph (the limit is {limit}). Keep the consequence '
+                         'and move a separate finding to its own slide.')
     running = sum(len(words(block)) for block in slide['prose']) + slide.get('tableWords', 0)
-    if not slide.get('decision'):
-        if slide.get('figure') and running > MAX_WORDS_BESIDE_FIGURE:
-            found.append(f'{where}: {running} words of text beside a diagram or chart (the limit is '
-                         f'{MAX_WORDS_BESIDE_FIGURE}). The drawing shows how it works, so cut the sentences that walk '
-                         'through it again and keep the ones that say why it matters.')
-        elif running > MAX_SLIDE_WORDS:
-            found.append(f'{where}: {running} words of text (the limit is {MAX_SLIDE_WORDS}). A slide this full makes '
-                         'two points, or describes in words what a diagram would show: split it, or draw it.')
-    counted = [m.group(0) for m in tallies(slide['text'])]
+    if running > MAX_SLIDE_WORDS:
+        found.append(f'{where}: {running} words of text (the limit is {MAX_SLIDE_WORDS}). '
+                     'Split the comparison or show the relationship in a figure.')
+    if slide.get('sources'):
+        return found
+    if not running and not (slide.get('figure') or slide.get('exactWords') or slide.get('decision') or slide.get('answer')):
+        found.append(f'{where}: the headline stands alone. Add its evidence or fold it into another slide.')
+    counted = [m.group(0) for m in tallies(slide.get('own', slide['text']))]
     if len(counted) > MAX_TALLIES:
         found.append(f"{where}: counts work items {len(counted)} times ({', '.join(counted[:4])}). A tally explains "
                      'nothing: say what the problem is, and keep a number only where a decision turns on it.')
@@ -817,13 +857,6 @@ def explaining_findings(slide):
             if asked:
                 found.append(f'{where}: "{shorten(asked[0])}" is a question the reader cannot answer. State it.')
                 break
-    if not (slide.get('figure') or slide.get('decision')):
-        arrows = len(ARROW.findall(slide['text']))
-        chained = [b for b in slide['prose'] if len(THEN.findall(b)) >= 2]
-        if arrows >= 2 or chained:
-            what = f'{arrows} arrows typed into the text' if arrows >= 2 else f'"{shorten(chained[0])}"'
-            found.append(f'{where}: describes a flow in words ({what}) and has no diagram. Draw it: boxes and arrows '
-                         'say how steps connect faster than a sentence can.')
     return found
 
 
@@ -834,7 +867,7 @@ def copy_findings(slides):
         where = f"slide {slide['n']}"
         found += plain_findings(slide) + filler_findings(slide) + headline_findings(slide) + explaining_findings(slide)
         for pattern, why in TEXT_PATTERNS:
-            match = re.search(pattern, slide['text'], re.I)
+            match = re.search(pattern, slide.get('own', slide['text']), re.I)
             if match:
                 found.append(f'{where}: "{match.group(0)}" is {why}. Cut it.')
     return found
@@ -876,12 +909,24 @@ def diagram_document_findings(probe):
 def deck_notes(probe):
     """Not failures: things to look at again."""
     notes, slides = [], probe['slides']
-    if len(slides) >= 4 and not any(s.get('figure') for s in slides):
-        notes.append('no slide has a diagram or a chart. If any slide says how parts connect, what a fix changes or '
-                     'how sizes compare, draw it.')
-    if len(slides) > MANY_SLIDES:
-        notes.append(f'{len(slides)} slides. Check that each one carries an idea worth a slide of its own; fewer, '
-                     'fuller slides read better.')
+    for slide in slides:
+        where = f"slide {slide['n']}"
+        if slide.get('exactWords'):
+            notes.append(f"{where} leaves {slide['exactWords']} word(s) marked data-exact out of the limits. "
+                         'Make sure none of them is your own prose.')
+        for what in slide.get('unusedMarks', ()):
+            notes.append(f'{where}: data-exact does nothing on {what}. Put it on a <blockquote>, or inside a <figure> '
+                         'on the element that holds the samples.')
+        if not (slide.get('figure') or slide.get('decision') or slide.get('sources')):
+            arrows = len(ARROW.findall(slide.get('own', slide['text'])))
+            if arrows >= 2 or any(len(THEN.findall(p)) >= 2 for p in slide.get('prose', ())):
+                notes.append(f'{where} describes a flow in words. Would a diagram make it clearer?')
+        for table in slide.get('tables', ()):
+            if len(table) > MAX_TABLE_SIDE or any(len(column['cells']) > MAX_TABLE_SIDE for column in table):
+                notes.append(f'{where} has a large table. Consider splitting it and repeating the headings.')
+    if not notes and len(slides) >= 4 and not any(s.get('figure') for s in slides):
+        notes.append('no slide has a diagram or a chart. Look for a comparison or a journey worth drawing, '
+                     'and keep the words where they read faster.')
     return notes
 
 
@@ -916,6 +961,17 @@ def document_findings(probe):
     found = []
     if not probe['slides']:
         return ['no slides: the page has no element with class "slide".']
+    for slide in probe['slides']:
+        where = f"slide {slide['n']}"
+        if len(slide['headlines']) != 1 or not slide['headlines'][0]:
+            found.append(f'{where}: use exactly one title, in an h1 or h2.')
+        if slide.get('subtitles'):
+            found.append(f'{where}: remove the subtitle or label. Make the title carry the finding.')
+        if len(slide.get('paragraphs', ())) > 1:
+            found.append(f'{where}: keep at most one paragraph. Split distinct ideas across slides.')
+        for steps in slide.get('flows', ()):
+            if not steps or len(steps) > MAX_FLOW_STEPS or sorted(steps) != [str(i + 1) for i in range(len(steps))]:
+                found.append(f'{where}: number the traced connectors in order from 1, up to {MAX_FLOW_STEPS} steps.')
     if not probe['title'] or probe['title'] == SAMPLE_TITLE:
         found.append(f"the <title> is {probe['title'] or 'empty'!r}. Give the tab a short name of its own.")
     if probe['samples']:
@@ -927,8 +983,6 @@ def document_findings(probe):
         found.append(f'duplicate anchor {anchor!r}. Give each destination a unique id.')
     for link in probe.get('links', []):
         found.append(f'broken or unsupported link {link!r}. Use a named link to a valid fragment or HTTP(S) source.')
-    if probe.get('invalidOpening'):
-        found.append('the reader question must be a single paragraph immediately before the first slide’s h1.')
     if probe['contrast'] is not None and probe['contrast'] < MIN_ACCENT_CONTRAST:
         found.append(f"--accent {probe['accent']} gives white text a contrast of {probe['contrast']:.1f}:1; "
                      f'it needs {MIN_ACCENT_CONTRAST}:1, so that accent-coloured text stays readable too. Darken it.')
@@ -979,7 +1033,7 @@ def placeholder_findings(probe):
     """A placeholder id written in the text of a slide: "see D?1", "D? is still open"."""
     found = []
     for slide in probe['slides']:
-        said = sorted(set(PLACEHOLDER_TEXT.findall(slide.get('text', ''))) - set(slide.get('ids', ())))  # its own id is reported once
+        said = sorted(set(PLACEHOLDER_TEXT.findall(slide.get('own', slide.get('text', '')))) - set(slide.get('ids', ())))  # its own id is reported once
         if said:
             found.append(f"slide {slide['n']}: the text names a placeholder decision id ({', '.join(said)}). "
                          f'{ASK_FOR_IDS}')
@@ -991,12 +1045,19 @@ class Browser:
         self.binary = binary
         self.session = f'readout-check-{os.getpid()}-{secrets.token_hex(3)}'
         self.started = False
+        # On every command, because agent-browser restarts the browser when its launch arguments change.
+        # Last, because Chromium keeps the last value of a repeated switch. The reader's proxy switches are
+        # left out. agent-browser 0.45.1 splits the variable at newlines and at commas before another switch;
+        # 0.26.0 splits at every comma, so what stands before an argument's first comma is a switch there.
+        own = [arg.strip() for arg in re.split(r'\n|,(?=\s*-)', os.environ.get('AGENT_BROWSER_ARGS', ''))]
+        own = [arg for arg in own if arg and not OVERRIDES_NO_NETWORK.fullmatch(arg.split(',')[0].strip())]
+        self.env = os.environ | {'AGENT_BROWSER_ARGS': '\n'.join([*own, *NO_NETWORK])}
 
     def run(self, *args, stdin=None):
         self.started = True
         try:
             done = subprocess.run([self.binary, '--session', self.session, *args], input=stdin,
-                                  capture_output=True, text=True, timeout=90)
+                                  capture_output=True, text=True, timeout=90, env=self.env)
         except subprocess.TimeoutExpired:
             raise CheckError(f'agent-browser {args[0]} timed out') from None
         if done.returncode:
@@ -1022,7 +1083,8 @@ class Browser:
     def close(self):
         if self.started:
             try:
-                done = subprocess.run([self.binary, '--session', self.session, 'close'], capture_output=True, timeout=60)
+                done = subprocess.run([self.binary, '--session', self.session, 'close'], capture_output=True, timeout=60,
+                                      env=self.env)
                 closed = done.returncode == 0
             except (OSError, subprocess.TimeoutExpired):
                 closed = False
@@ -1165,7 +1227,8 @@ def check(path, out, lint_copy=True, strict_copy=False, screenshots=True, binary
     binary = binary or shutil.which('agent-browser')
     if not binary:
         raise CheckError('agent-browser is not installed, so nothing was rendered. Install it '
-                         '(npm i -g agent-browser && agent-browser install) or check the render another way.')
+                         '(npm i -g agent-browser && agent-browser install; tested with 0.26.0 and 0.45.1) '
+                         'or check the render another way.')
     findings = standalone_findings(path)
     if any('Content Security Policy' in finding for finding in findings):
         return findings, []
@@ -1174,7 +1237,6 @@ def check(path, out, lint_copy=True, strict_copy=False, screenshots=True, binary
     try:
         # A page must exist before the size is set: a browser started by `set` loses the first `open`.
         browser.run('open', 'about:blank')
-        browser.run('network', 'route', '**', '--abort')
         for width, height, ratio in SIZES:
             for scheme in SCHEMES:
                 label = f'{width} px {scheme}'
@@ -1186,6 +1248,9 @@ def check(path, out, lint_copy=True, strict_copy=False, screenshots=True, binary
                 browser.run('open', url)
                 probe = browser.eval(PROBE)
                 probe['external'] = sorted(set(probe['external']) | set(browser.requested_assets(url)))
+                if probe['marked']:  # out and back again, an iframe is empty and a scrolled box is at its top
+                    browser.run('open', 'about:blank')
+                    browser.run('open', url)
                 findings += focus_findings(browser, label)
                 if first:
                     first = False
@@ -1223,8 +1288,8 @@ def main(argv=None):
     parser.add_argument('file', help='the readout HTML file')
     parser.add_argument('--out', help='folder for the screenshots (default: a new temporary folder)')
     copy_mode = parser.add_mutually_exclusive_group()
-    copy_mode.add_argument('--no-copy', action='store_true', help='skip advisory wording patterns')
-    copy_mode.add_argument('--strict-copy', action='store_true', help='fail on wording patterns')
+    copy_mode.add_argument('--no-copy', action='store_true', help='skip wording patterns and word limits')
+    copy_mode.add_argument('--strict-copy', action='store_true', help='fail on wording patterns and word limits')
     parser.add_argument('--no-screenshots', action='store_true',
                         help='check only, for a quick second run after a fix')
     args = parser.parse_args(argv)

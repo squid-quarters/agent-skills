@@ -7,9 +7,11 @@ helps authors prepare PDFs and articles before local Kokoro synthesis. You
 can also align an existing recording.
 
 [Readout](skills/readout/SKILL.md) turns findings, explanations and decisions
-into an offline HTML report. Readers can try
-[interactive comparisons](skills/readout/references/interactive-comparisons.md)
-and copy their answers back to chat.
+into an offline HTML report. Each slide has one headline, with a figure, a
+short paragraph or both. A decision says what changes for the people it affects, and
+what happens if the reader declines. Readers can step through a flow, try
+[live controls](skills/readout/references/interactive-comparisons.md) and copy
+their answers back to chat.
 
 ## Install either skill in a Codex project
 
@@ -41,17 +43,25 @@ dest="$project/.agents/skills/$skill"
     test -f "$stage/skills/spoken/scripts/spoken.py"
   fi
 )
+printf 'Staging folder: %s\n' "$stage"
 ```
 
-Continue only if staging succeeded. Look for an existing copy in the skill
-picker. When updating a project installation, close the session, move the
+Keep that path until the checks below pass. Recovery needs it, and a new
+shell does not remember `$project`, `$stage`, `$skill` or `$dest`, so set
+them again there. Continue only if staging succeeded. Look for an existing
+copy in the skill picker. When updating a project installation, close the session, move the
 old directory at `"$dest"` to `"$stage/previous"` and save the prior full SHA
 in `"$stage/previous.pin"`. Preserve any existing symlink and its target
 separately. Install the complete staged folder.
 
 ```sh
 mkdir -p "$project/.agents/skills"
-test ! -e "$dest" && test ! -L "$dest" && mv "$stage/skills/$skill" "$dest"
+if test -e "$dest" || test -L "$dest"; then
+  printf 'Not installed: an old copy is still at %s\n' "$dest" >&2
+  false
+else
+  mv "$stage/skills/$skill" "$dest"
+fi
 ```
 
 Start a fresh Codex session from this project. Select `$spoken` or `$readout`
@@ -90,7 +100,7 @@ Publication of a reader requires permission for its text, recording and images.
 ## Check Readout
 
 Use Python 3.12.2 and the `agent-browser` CLI with Chromium for the tested
-checker setup.
+checker setup. The checker is tested with agent-browser 0.26.0 and 0.45.1.
 If you need a browser setup, install [agent-browser](https://github.com/vercel-labs/agent-browser)
 with `npm install -g agent-browser@0.26.0` and run `agent-browser install`.
 The installer can select a newer browser over time.
@@ -98,6 +108,8 @@ The installer can select a newer browser over time.
 From the same consumer project and shell, create a finished synthetic sample
 from the installed template. Open the resulting HTML with browser networking
 disabled to check that the report renders and its navigation works offline.
+The check covers the slide shape and the layout. `--strict-copy` also fails
+the sample on wording and length, which are notes by default.
 
 ```sh
 sed -e 's/<title>Readout Template<\/title>/<title>Library Returns<\/title>/' \
@@ -107,7 +119,10 @@ python3 -B "$dest/scripts/check-render.py" "$stage/sample.html" \
   --strict-copy --out "$stage/screenshots"
 ```
 
-Inspect the desktop and phone captures in both themes. Choose answers, open
+Inspect the desktop and phone captures in both themes. In the open report,
+select **Play flow** under the diagram on the second slide. The button is
+absent when your system asks for reduced motion, and the diagram reads the
+same without it. Choose answers, open
 **Reply**, and use **Copy reply** to copy the visible lines, such as `library-hours D1: A`,
 for the originating chat. With clipboard access denied, select the text in
 the reply field and copy it by hand. See the
@@ -118,9 +133,18 @@ the reply field and copy it by hand. See the
 If discovery or the smoke check fails after an update, close the Codex
 session, move the failed directory from `"$dest"` to `"$stage/failed"`, and
 move `"$stage/previous"` back to `"$dest"`. Recover the prior SHA from
-`"$stage/previous.pin"`. Compare the
-restored directory against an extraction from that pin, including the
-checker’s executable mode for Readout. Start a fresh Codex session to confirm discovery
+`"$stage/previous.pin"`. Compare the restored directory against an
+extraction from that pin:
+
+```sh
+mkdir "$stage/verify"
+git -C "$stage/source" archive "$(cat "$stage/previous.pin")" "skills/$skill" | tar -xf - -C "$stage/verify"
+diff -r "$stage/verify/skills/$skill" "$dest"
+test "$skill" != readout || test -x "$dest/scripts/check-render.py" || echo 'The checker is not executable.'
+```
+
+No output means they match. A report made with a newer Readout needs the
+newer checker. Start a fresh Codex session to confirm discovery
 at the expected path and repeat the smoke check. For a failed first install,
 move the added directory out of discovery and confirm the skill’s entry is
 gone in a fresh session.
@@ -136,9 +160,10 @@ The browser checks use isolated Chromium sessions. Follow the
 assess screen-off playback on a real device.
 
 The repository is [MIT licensed](LICENSE). Keep Readout’s
-[distribution terms](skills/readout/LICENSE), [original MIT notice](skills/readout/NOTICE)
-and [origin record](skills/readout/PROVENANCE.md) with it. Reports keep
-the embedded notice. Spoken includes its [MIT license](skills/spoken/LICENSE),
+[MIT license](skills/readout/LICENSE), which names both copyright holders,
+and its [origin record](skills/readout/PROVENANCE.md) with it. Reports keep
+the same license text embedded. A report made with Readout 0.1.0 carries the
+earlier notice, so check it with the version that made it. Spoken includes its [MIT license](skills/spoken/LICENSE),
 [origin record](skills/spoken/PROVENANCE.md) and the
 [Fraunces font license](skills/spoken/assets/OFL.txt). Voice models and
 runtime dependencies are separate downloads with their own terms.
