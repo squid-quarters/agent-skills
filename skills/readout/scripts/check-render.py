@@ -38,7 +38,8 @@ It saves a screenshot of every slide in every combination (a tall slide gets one
 window-height: 04a, 04b) and a capture of the copy fallback during the interactive probe.
 Passing is not the review: look at the screenshots.
 
-Needs the `agent-browser` CLI. It runs its own browser session and closes it. Stdlib only.
+Needs the `agent-browser` CLI; tested with 0.26.0 and 0.45.1. It runs its own browser session, which
+cannot reach the network, and closes it. Stdlib only.
 
 Exit code: 0 clean, 1 findings, 2 the check could not run.
 """
@@ -65,6 +66,11 @@ OFFLINE_POLICY = {
     'script-src': {"'unsafe-inline'"}, 'img-src': {'data:', 'blob:'},
     'base-uri': {"'none'"}, 'form-action': {"'none'"},
 }
+# Nothing a report asks for may leave the machine. Chromium gets a proxy that refuses every connection,
+# loopback included, and may not send WebRTC around it. `network route` cannot do this: its patterns mean
+# different things in different agent-browser versions, and it never sees WebSockets, WebRTC or new tabs.
+NO_NETWORK = ('--proxy-server=http://127.0.0.1:9', '--proxy-bypass-list=<-loopback>',
+              '--webrtc-ip-handling-policy=disable_non_proxied_udp')
 CSP_PRAGMA = 'content-security-policy'
 HTML_SPACE = ' \t\n\r\f'
 
@@ -1037,12 +1043,16 @@ class Browser:
         self.binary = binary
         self.session = f'readout-check-{os.getpid()}-{secrets.token_hex(3)}'
         self.started = False
+        # On every command, because agent-browser restarts the browser when its launch arguments change.
+        # Last, because Chromium keeps the last value of a repeated switch.
+        own = os.environ.get('AGENT_BROWSER_ARGS')
+        self.env = os.environ | {'AGENT_BROWSER_ARGS': '\n'.join(([own] if own else []) + list(NO_NETWORK))}
 
     def run(self, *args, stdin=None):
         self.started = True
         try:
             done = subprocess.run([self.binary, '--session', self.session, *args], input=stdin,
-                                  capture_output=True, text=True, timeout=90)
+                                  capture_output=True, text=True, timeout=90, env=self.env)
         except subprocess.TimeoutExpired:
             raise CheckError(f'agent-browser {args[0]} timed out') from None
         if done.returncode:
@@ -1068,7 +1078,8 @@ class Browser:
     def close(self):
         if self.started:
             try:
-                done = subprocess.run([self.binary, '--session', self.session, 'close'], capture_output=True, timeout=60)
+                done = subprocess.run([self.binary, '--session', self.session, 'close'], capture_output=True, timeout=60,
+                                      env=self.env)
                 closed = done.returncode == 0
             except (OSError, subprocess.TimeoutExpired):
                 closed = False
@@ -1211,7 +1222,8 @@ def check(path, out, lint_copy=True, strict_copy=False, screenshots=True, binary
     binary = binary or shutil.which('agent-browser')
     if not binary:
         raise CheckError('agent-browser is not installed, so nothing was rendered. Install it '
-                         '(npm i -g agent-browser && agent-browser install) or check the render another way.')
+                         '(npm i -g agent-browser && agent-browser install; tested with 0.26.0 and 0.45.1) '
+                         'or check the render another way.')
     findings = standalone_findings(path)
     if any('Content Security Policy' in finding for finding in findings):
         return findings, []
@@ -1220,7 +1232,6 @@ def check(path, out, lint_copy=True, strict_copy=False, screenshots=True, binary
     try:
         # A page must exist before the size is set: a browser started by `set` loses the first `open`.
         browser.run('open', 'about:blank')
-        browser.run('network', 'route', '**', '--abort')
         for width, height, ratio in SIZES:
             for scheme in SCHEMES:
                 label = f'{width} px {scheme}'

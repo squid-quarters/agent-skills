@@ -47,16 +47,20 @@ printf 'Staging folder: %s\n' "$stage"
 ```
 
 Keep that path until the checks below pass. Recovery needs it, and a new
-shell does not remember `$stage`, `$skill` or `$dest`, so set them again
-there. Continue only if staging succeeded. Look for an existing copy in the skill
-picker. When updating a project installation, close the session, move the
+shell does not remember `$project`, `$stage`, `$skill` or `$dest`, so set
+them again there. Continue only if staging succeeded. Look for an existing
+copy in the skill picker. When updating a project installation, close the session, move the
 old directory at `"$dest"` to `"$stage/previous"` and save the prior full SHA
 in `"$stage/previous.pin"`. Preserve any existing symlink and its target
 separately. Install the complete staged folder.
 
 ```sh
 mkdir -p "$project/.agents/skills"
-test ! -e "$dest" && test ! -L "$dest" && mv "$stage/skills/$skill" "$dest"
+if test -e "$dest" || test -L "$dest"; then
+  printf 'Not installed: an old copy is still at %s\n' "$dest"
+else
+  mv "$stage/skills/$skill" "$dest"
+fi
 ```
 
 Start a fresh Codex session from this project. Select `$spoken` or `$readout`
@@ -95,7 +99,7 @@ Publication of a reader requires permission for its text, recording and images.
 ## Check Readout
 
 Use Python 3.12.2 and the `agent-browser` CLI with Chromium for the tested
-checker setup.
+checker setup. The checker is tested with agent-browser 0.26.0 and 0.45.1.
 If you need a browser setup, install [agent-browser](https://github.com/vercel-labs/agent-browser)
 with `npm install -g agent-browser@0.26.0` and run `agent-browser install`.
 The installer can select a newer browser over time.

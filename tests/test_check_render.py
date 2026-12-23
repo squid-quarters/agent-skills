@@ -7,9 +7,12 @@ import importlib.util
 from pathlib import Path
 import re
 import shutil
+import socket
 import subprocess
 import sys
 import tempfile
+import threading
+import time
 import unittest
 from unittest import mock
 
@@ -700,6 +703,12 @@ class CommandTests(unittest.TestCase):
         self.assertEqual(done.returncode, 2)
         self.assertIn('nothing was rendered', done.stderr)
 
+    def test_the_browser_keeps_the_readers_own_launch_arguments(self):
+        for own, first in (('--no-sandbox', ['--no-sandbox']), ('', [])):
+            with self.subTest(own=own), mock.patch.dict('os.environ', {'AGENT_BROWSER_ARGS': own}):
+                passed = check_render.Browser('unused').env['AGENT_BROWSER_ARGS'].split('\n')
+                self.assertEqual(passed, first + list(check_render.NO_NETWORK))
+
     def test_canonical_policy_passes_and_ambiguous_metadata_fails_before_launch(self):
         html = clean_template()
         pragma = 'http-equiv="Content-Security-Policy"'
@@ -766,6 +775,71 @@ class RenderTests(unittest.TestCase):
             for theme in ('light', 'dark'):
                 for section in range(1, TEMPLATE.read_text().count(' data-sample>') + 1):
                     self.assertTrue(list(shots.glob(f'{width}-{theme}-{section:02d}*.png')))
+
+    def listener(self, name, reached, kind=socket.SOCK_STREAM):
+        """A local port that writes its name in reached when anything connects or sends to it."""
+        server = socket.socket(socket.AF_INET, kind)
+        self.addCleanup(server.close)
+        server.bind(('127.0.0.1', 0))
+        server.settimeout(0.2)
+        if kind == socket.SOCK_STREAM:
+            server.listen()
+
+        def wait():
+            while server.fileno() != -1:
+                try:
+                    if kind == socket.SOCK_STREAM:
+                        server.accept()[0].close()
+                    else:
+                        server.recvfrom(2048)
+                    reached.add(name)
+                except TimeoutError:
+                    pass
+                except OSError:
+                    return
+        threading.Thread(target=wait, daemon=True).start()
+        return f'127.0.0.1:{server.getsockname()[1]}'
+
+    def test_a_remote_file_is_a_finding_and_is_never_fetched(self):
+        reached = set()
+        image, early, stun = (self.listener('image', reached), self.listener('preconnect', reached),
+                              self.listener('stun', reached, socket.SOCK_DGRAM))
+        html = clean_template().replace('</head>', f'<link rel="preconnect" href="http://{early}"></head>')
+        html = html.replace('<figcaption>Today', f'<img alt="" src="http://{image}/chart.png"><figcaption>Today')
+        # The report's own policy does not cover WebRTC, so only the checker can stop this one.
+        html = html.replace('</body>', f'''<script>
+          const peer = new RTCPeerConnection({{iceServers: [{{urls: 'stun:{stun}'}}]}});
+          peer.createDataChannel('x');
+          peer.createOffer().then(offer => peer.setLocalDescription(offer));
+          </script></body>''')
+        done = self.check(html, '--no-copy', '--no-screenshots')
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertIn(f'references an external asset http://{image}/chart.png', done.stdout)
+        self.assertEqual(reached, set())
+
+    def test_no_kind_of_request_reaches_the_network(self):
+        reached = set()
+        to = {name: self.listener(name, reached) for name in
+              ('http', 'https', 'ws', 'wss', 'frame', 'worker', 'new tab', 'turn')}
+        to['stun'] = self.listener('stun', reached, socket.SOCK_DGRAM)
+        # No offline policy here: the page may ask for anything, and the browser has to refuse.
+        browser = self.browser(f'''<body><img src="http://{to['http']}/image.png"><iframe src="http://{to['frame']}/"></iframe>
+          <script>
+          fetch('https://{to['https']}/data.json').catch(() => 0);
+          new WebSocket('ws://{to['ws']}/');
+          new WebSocket('wss://{to['wss']}/');
+          new Worker(URL.createObjectURL(new Blob(["fetch('http://{to['worker']}/')"])));
+          const peer = new RTCPeerConnection({{iceServers: [{{urls: 'stun:{to['stun']}'}},
+            {{urls: 'turn:{to['turn']}?transport=tcp', username: 'u', credential: 'c'}}]}});
+          peer.createDataChannel('x');
+          peer.createOffer().then(offer => peer.setLocalDescription(offer));
+          </script></body>''')
+        asked = browser.requested_assets('')
+        browser.eval(f"window.open('http://{to['new tab']}/'); true")
+        time.sleep(2)
+        self.assertEqual(reached, set())
+        self.assertIn(f"http://{to['http']}/image.png", asked)
+        self.assertIn(f"https://{to['https']}/data.json", asked)
 
     def test_breakage_is_reported_even_when_wording_lint_is_disabled(self):
         html = clean_template().replace('href="#return-policy"', 'href="#missing-source"', 1)

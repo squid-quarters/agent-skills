@@ -139,8 +139,14 @@ cause. Start it when the reader acts, and make the still view complete.
 
 ## Verification
 
-The checked setup uses Python 3.12.2 and agent-browser with a compatible Chromium
-runtime. It checks the retained MIT notice and early offline policy, looks
+The checked setup uses Python 3.12.2 and agent-browser 0.26.0 or 0.45.1 with a
+compatible Chromium runtime. The checker starts Chromium with no way to reach
+the network, so a remote file is reported and never fetched. It sets
+`AGENT_BROWSER_ARGS` to do this and keeps what that variable already holds.
+Browser arguments from an agent-browser config file don't apply during the
+check, so put any you need in the variable.
+
+It checks the retained MIT notice and early offline policy, looks
 for hidden report sections, and uses real Tab input to check that focus
 reaches the skip link first and the theme button near the report entry.
 It fails a slide with more than one title or paragraph, with a subtitle, or
