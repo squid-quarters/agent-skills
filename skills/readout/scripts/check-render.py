@@ -1047,9 +1047,10 @@ class Browser:
         self.started = False
         # On every command, because agent-browser restarts the browser when its launch arguments change.
         # Last, because Chromium keeps the last value of a repeated switch. The reader's proxy switches are
-        # left out. agent-browser splits the variable at commas and newlines.
-        own = [arg.strip() for arg in re.split(r'[,\n]', os.environ.get('AGENT_BROWSER_ARGS', ''))]
-        own = [arg for arg in own if arg and not OVERRIDES_NO_NETWORK.fullmatch(arg)]
+        # left out. agent-browser 0.45.1 splits the variable at newlines and at commas before another switch;
+        # 0.26.0 splits at every comma, so what stands before an argument's first comma is a switch there.
+        own = [arg.strip() for arg in re.split(r'\n|,(?=\s*-)', os.environ.get('AGENT_BROWSER_ARGS', ''))]
+        own = [arg for arg in own if arg and not OVERRIDES_NO_NETWORK.fullmatch(arg.split(',')[0].strip())]
         self.env = os.environ | {'AGENT_BROWSER_ARGS': '\n'.join([*own, *NO_NETWORK])}
 
     def run(self, *args, stdin=None):

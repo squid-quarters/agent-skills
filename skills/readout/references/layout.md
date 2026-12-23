@@ -147,7 +147,8 @@ script's fetch, beacon or WebSocket, which the report's offline policy
 refuses.
 
 To block the network, the checker adds to `AGENT_BROWSER_ARGS`. It keeps what
-that variable already holds, except proxy switches. Browser arguments from an
+that variable already holds, except proxy switches. agent-browser 0.26.0 cuts
+a value at its commas; 0.45.1 keeps it whole. Browser arguments from an
 agent-browser config file don't apply during the check, so put any you need in
 the variable. If your agent-browser settings attach to a browser that is
 already running or hosted elsewhere, the checker can't block its network.

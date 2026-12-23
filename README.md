@@ -57,7 +57,8 @@ separately. Install the complete staged folder.
 ```sh
 mkdir -p "$project/.agents/skills"
 if test -e "$dest" || test -L "$dest"; then
-  printf 'Not installed: an old copy is still at %s\n' "$dest"
+  printf 'Not installed: an old copy is still at %s\n' "$dest" >&2
+  false
 else
   mv "$stage/skills/$skill" "$dest"
 fi
