@@ -133,7 +133,7 @@ as notes. Fix a note about length, and weigh the others against the reader.
 Look at every captured slide. Check for uneven gaps in justified lines,
 crowded tables and labels too small to read. Try any trace with motion
 enabled and reduced. The render check does not try live controls, so work
-each one yourself by pointer and keyboard. Check the claims and the
+each one yourself by pointer, by touch at phone size, and by keyboard. Check the claims and the
 diagram meaning against the sources. Then read the headlines in order. They
 should tell someone what changes, who it affects and whether the proposal
 still does what they asked. If the automated check cannot run, use the

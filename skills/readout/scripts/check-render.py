@@ -1272,7 +1272,7 @@ def main(argv=None):
     parser.add_argument('file', help='the readout HTML file')
     parser.add_argument('--out', help='folder for the screenshots (default: a new temporary folder)')
     copy_mode = parser.add_mutually_exclusive_group()
-    copy_mode.add_argument('--no-copy', action='store_true', help='skip advisory wording patterns')
+    copy_mode.add_argument('--no-copy', action='store_true', help='skip wording patterns and word limits')
     copy_mode.add_argument('--strict-copy', action='store_true', help='fail on wording patterns and word limits')
     parser.add_argument('--no-screenshots', action='store_true',
                         help='check only, for a quick second run after a fix')

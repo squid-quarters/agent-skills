@@ -47,7 +47,8 @@ printf 'Staging folder: %s\n' "$stage"
 ```
 
 Keep that path until the checks below pass. Recovery needs it, and a new
-shell does not remember `$stage`. Continue only if staging succeeded. Look for an existing copy in the skill
+shell does not remember `$stage`, `$skill` or `$dest`, so set them again
+there. Continue only if staging succeeded. Look for an existing copy in the skill
 picker. When updating a project installation, close the session, move the
 old directory at `"$dest"` to `"$stage/previous"` and save the prior full SHA
 in `"$stage/previous.pin"`. Preserve any existing symlink and its target
@@ -134,7 +135,7 @@ extraction from that pin:
 mkdir "$stage/verify"
 git -C "$stage/source" archive "$(cat "$stage/previous.pin")" "skills/$skill" | tar -xf - -C "$stage/verify"
 diff -r "$stage/verify/skills/$skill" "$dest"
-test "$skill" != readout || test -x "$dest/scripts/check-render.py"
+test "$skill" != readout || test -x "$dest/scripts/check-render.py" || echo 'The checker is not executable.'
 ```
 
 No output means they match. A report made with a newer Readout needs the
