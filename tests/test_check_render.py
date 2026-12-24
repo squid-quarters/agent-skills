@@ -742,6 +742,94 @@ class CommandTests(unittest.TestCase):
                     self.assertEqual(notes, [])
 
 
+class LeavesPageTests(unittest.TestCase):
+    """What could take a reader's browser to another address without the reader following a link."""
+
+    def findings(self, body):
+        with tempfile.TemporaryDirectory() as directory:
+            page = Path(directory) / 'report.html'
+            page.write_text(clean_template().replace('</main>', f'{body}</main>'))
+            return check_render.standalone_findings(page)
+
+    def test_the_templates_own_script_passes(self):
+        self.assertEqual(self.findings(''), [])
+
+    def test_an_inline_event_attribute_fails(self):
+        for body in ('<svg onload="go()"></svg>', '<img alt="" src="data:," onerror=go()>', '<p ONCLICK="go()">Total</p>',
+                     '<details ontoggle="go()" open></details>', '<template><b onfocus="go()"></b></template>',
+                     '<iframe title="Sample" srcdoc="&lt;svg onload=&quot;go()&quot;&gt;&lt;/svg&gt;"></iframe>'):
+            with self.subTest(body=body):
+                found = self.findings(body)
+                self.assertEqual(len(found), 1, found)
+                self.assertIn('inline event attribute on', found[0])
+                self.assertIn('escaped', found[0])
+
+    def test_a_script_that_opens_or_moves_to_another_address_fails(self):
+        for script in ("window.open('https://example.com')", "open('https://example.com')", "self . open ('/x')",
+                       "window?.open?.('https://example.com')", "location = 'https://example.com'",
+                       "location.href='https://example.com'", "window.location = url", "document.location.href = url",
+                       "top.location.replace(url)", "location.assign(url)",
+                       "setTimeout(() => { location.href = 'https://example.com' }, 45000)",
+                       "navigation.navigate('https://example.com')", "var location = 'https://example.com'",
+                       "open ('https://example.com')", "open\n('https://example.com')", "open/* */('https://example.com')",
+                       "`${open ('https://example.com')}`", "0-location.assign('https://example.com')", "open?.('https://example.com')",
+                       "location/* */.assign('https://example.com')", "const url = 'https://example.com'\nopen (url)",
+                       "if (0) {} else open ('https://example.com')"):
+            with self.subTest(script=script):
+                for body in (f'<script>{script}</script>', f'<script type="module">{script}</script>',
+                             f'<script type="text/jscript" type="application/json">{script}</script>'):
+                    found = self.findings(body)
+                    self.assertEqual(len(found), 1, found)
+                    self.assertIn('a script opens or moves to another address', found[0])
+
+    def test_a_frames_own_script_and_a_refresh_fail(self):
+        framed = self.findings('<iframe title="Sample" srcdoc="&lt;script&gt;top.location=\'https://example.com\'&lt;/script&gt;"></iframe>')
+        self.assertEqual(len(framed), 1, framed)
+        self.assertIn('a script opens or moves', framed[0])
+        refresh = self.findings('<meta http-equiv="Refresh" content="45;url=https://example.com">')
+        self.assertEqual(len(refresh), 1, refresh)
+        self.assertIn('meta refresh', refresh[0])
+
+    def test_ordinary_scripts_and_escaped_text_pass(self):
+        for body in ('<pre>&lt;svg onload="window.open(1)"&gt;</pre>', '<p>Set window.open(url) and location = url.</p>',
+                     '<script type="application/json">{"note": "location = here"}</script>',
+                     '<script>const at = location.search; if (location.hash === "#D1") at;</script>',
+                     '<script>location.hash = "D1"; room.location = "Hall 2"; panel.open(); dialog.open = true;</script>',
+                     '<script>{ const location = "Hall 2"; function open(drawer) { return drawer; } }</script>',
+                     '<script>const same = location == here, move = location => location;</script>',
+                     '<script>stop.location = "Hall 2"; desktop.open(); laptop.location = "Desk 4";</script>',
+                     '<script>// The panel stays open (see D1)\nhours.textContent = "Gate open (9 to 6)";</script>',
+                     "<script>hours.textContent = 'It\\'s open (' + mins + ' min)' + `Open now, open (${mins} min)`;</script>",
+                     '<script>list.innerHTML = `<ul>${rows.map(r => `<li>Gate open (${r.min} min)</li>`).join("")}</ul>`;</script>',
+                     '<script>map.querySelector(\'[data-location="north"]\').classList.add("on");</script>',
+                     '<div data-onload="soon">Loans</div>', '<a href="https://example.com/rules">Rules</a>'):
+            with self.subTest(body=body):
+                self.assertEqual(self.findings(body), [])
+
+    def test_a_part_the_check_cannot_look_into_fails(self):
+        for template in ('<template shadowrootmode="closed"><p>x</p></template>', '<TEMPLATE id=">"ShadowRootMode=open></TEMPLATE>',
+                         '<template/shadowrootmode="open"></template>',
+                         '<svg><style><img alt="" src="data:,"><b><template shadowrootmode=closed></template></b></style></svg>'):
+            with self.subTest(template=template):
+                self.assertIn('shadowrootmode', ' '.join(self.findings(template)))
+        self.assertEqual(self.findings('<p>&lt;template shadowrootmode="open"&gt;</p><template><p>x</p></template>'), [])
+
+    def test_a_report_that_lacks_only_its_notice_is_still_opened(self):
+        with tempfile.TemporaryDirectory() as directory:
+            page = Path(directory) / 'report.html'
+            page.write_text(clean_template().replace((SKILL / 'LICENSE').read_text(), ''))
+            with self.assertRaises(FileNotFoundError):
+                check_render.check(page, None, binary=str(Path(directory) / 'tried-to-launch'), screenshots=False)
+
+    def test_such_a_report_is_never_opened(self):
+        with tempfile.TemporaryDirectory() as directory:
+            page = Path(directory) / 'report.html'
+            page.write_text(clean_template().replace('</main>', '<svg onload="open(1)"></svg></main>'))
+            findings, notes = check_render.check(page, None, binary=str(Path(directory) / 'must-not-launch'), screenshots=False)
+        self.assertEqual(len(findings), 1, findings)
+        self.assertEqual(notes, [])
+
+
 @unittest.skipUnless(shutil.which('agent-browser'), 'agent-browser CLI is unavailable')
 class RenderTests(unittest.TestCase):
     def setUp(self):
@@ -966,6 +1054,20 @@ class RenderTests(unittest.TestCase):
                 done = self.check(broken, '--no-copy', '--no-screenshots')
                 self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
                 self.assertIn(expected, done.stdout)
+
+    def test_the_browsers_own_reading_of_the_page_is_checked_too(self):
+        # A browser leaves the svg at the <img>, and reads the entity in an svg's script. A plain parser does neither.
+        html = clean_template().replace('</main>', '<svg><style><img alt="" src="data:," onerror="1">'
+                                        '<iframe title="Sample" srcdoc="&lt;meta http-equiv=refresh content=99&gt;'
+                                        '&lt;b onfocus=1&gt;"></iframe><template><b onblur="1"></b></template></style></svg>'
+                                        '<svg><script>if (0) window.&#111;pen("/x")</script></svg></main>')
+        done = self.check(html, '--no-copy', '--no-screenshots')
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertEqual(done.stdout.count('<img> has the inline event attribute onerror'), 1, done.stdout)
+        self.assertEqual(done.stdout.count('a script opens or moves to another address'), 1, done.stdout)
+        self.assertEqual(done.stdout.count('<b> has the inline event attribute onfocus'), 1, done.stdout)
+        self.assertEqual(done.stdout.count('<b> has the inline event attribute onblur'), 1, done.stdout)
+        self.assertEqual(done.stdout.count('a meta refresh moves the reader'), 1, done.stdout)
 
     def test_hidden_and_faded_content_fail(self):
         html = clean_template().replace('<main id="report"', '<main aria-hidden="true" id="report"')

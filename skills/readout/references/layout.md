@@ -68,6 +68,11 @@ scripts run.
 
 ## Draw it
 
+The [Diagram Design](https://github.com/cathrynlavery/diagram-design) skill
+decides what to draw and how to lay it out. This section says how the drawing
+fits in a slide: use these classes and sizes in place of its page, fonts and
+colours, so every diagram matches the report and works in both themes.
+
 Put an inline SVG in a `figure` with `class="dg"` on the SVG. Use
 `role="img"`, unique IDs on its `title` and `desc`, and connect those IDs
 with `aria-labelledby` and `aria-describedby`. The `desc` says what a reader
@@ -152,6 +157,16 @@ a value at its commas; 0.45.1 keeps it whole. Browser arguments from an
 agent-browser config file don't apply during the check, so put any you need in
 the variable. If your agent-browser settings attach to a browser that is
 already running or hosted elsewhere, the checker can't block its network.
+
+The offline policy also doesn't stop a script from opening a window or moving
+the page to another address. The checker fails a report with an inline event
+attribute such as `onload`, a meta refresh, or a script that calls
+`window.open` or sets `location`, and it does so before opening the report. It
+reads what the script says and doesn't follow what it does. It can't notice a
+script that clicks a link it made, puts HTML in the page later, or writes the
+call another way, such as `window['location']`. Escaping quoted text keeps such
+scripts out. Read every script in the report that isn't the template's or your
+own.
 
 It checks the retained MIT notice and early offline policy, looks
 for hidden report sections, and uses real Tab input to check that focus
