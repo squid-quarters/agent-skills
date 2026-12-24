@@ -6,6 +6,11 @@ three lines at 1280 px, sample slides left in from the template, external assets
 internal links, an accent too light for white text, arrow keys or the light/dark
 switch not working.
 
+Fails before opening the report on what could take a reader's browser to another address by itself:
+an inline event attribute (onload, onclick), a meta refresh, and a script that calls window.open or
+sets the page's location. The same goes for a page held in a frame's srcdoc. It reads the script's
+text, so it can miss an address opened another way: see references/layout.md.
+
 A slide fails when it does not have exactly one title, when it has a subtitle or more than one
 paragraph, or when the steps of a traced flow are not numbered from 1. What is marked data-exact
 (text to approve in a <blockquote>, samples inside a <figure>) is left out of these rules and of the
@@ -75,6 +80,18 @@ NO_NETWORK = ('--proxy-server=http://127.0.0.1:9', '--proxy-bypass-list=<-loopba
 OVERRIDES_NO_NETWORK = re.compile(r'--?(no-proxy-server|proxy-[a-z-]+)(=.*)?|--', re.I)
 CSP_PRAGMA = 'content-security-policy'
 HTML_SPACE = ' \t\n\r\f'
+# The offline policy stops requests. It does not stop a script from opening a window or moving the page, and
+# either can carry the report's text to the address it opens. The search and hash of the current address are left
+# alone: a hash is a place in the report.
+_WINDOW = r'(?:window|self|top|parent|opener|globalThis|document|frames)\s*(?:\?\.|\.)\s*'
+_LOCATION = rf'(?:{_WINDOW}|(?<![\w$.]))location'
+LEAVES_PAGE = re.compile(
+    rf'{_WINDOW}open\s*(?:\?\.\s*)?\(|(?<![\w$.])(?<!function )open\s*\('
+    rf'|(?<!let )(?<!var )(?<!const ){_LOCATION}(?:\s*\.\s*href)?\s*=(?![=>])'
+    rf'|{_LOCATION}\s*(?:\?\.|\.)\s*(?:assign|replace)\s*(?:\?\.\s*)?\('
+    r'|(?<![\w$])navigation\s*(?:\?\.|\.)\s*navigate\s*(?:\?\.\s*)?\(')
+EVENT_ATTRIBUTE = re.compile(r'on[a-z]+', re.I)
+SCRIPT_TYPE = re.compile(r'\s*(?:module|(?:text|application)/(?:x-)?(?:java|ecma)script\s*(?:;.*)?)?\s*', re.I)
 
 
 class ReportHead(HTMLParser):
@@ -88,8 +105,36 @@ class ReportHead(HTMLParser):
         self.valid_policy = False
         self.in_head = False
         self.past_policy_position = False
+        self.scripts = []
+        self.in_script = False
+        self.exits = []
+
+    def look_for_exits(self, tag, attrs):
+        """Note what could leave the page without a script, and the frames and scripts that could with one."""
+        self.in_script = tag == 'script' and all(SCRIPT_TYPE.fullmatch(value or '') for name, value in attrs if name == 'type')
+        if self.in_script:
+            self.scripts.append('')
+        for name, value in attrs:
+            if EVENT_ATTRIBUTE.fullmatch(name):
+                self.exits.append(event_attribute_finding(tag, name))
+            elif name == 'srcdoc' and value:
+                inner = ReportHead(self.notice)
+                inner.feed(value)
+                inner.close()
+                self.exits += inner.exit_findings()
+        if tag == 'meta' and any(name == 'http-equiv' and (value or '').strip(HTML_SPACE).lower() == 'refresh'
+                                 for name, value in attrs):
+            self.exits.append('a meta refresh moves the reader to another page by itself. Remove it.')
+
+    def handle_data(self, data):
+        if self.in_script:
+            self.scripts[-1] += data
+
+    def exit_findings(self):
+        return list(dict.fromkeys(self.exits + script_findings(self.scripts)))
 
     def handle_starttag(self, tag, attrs):
+        self.look_for_exits(tag, attrs)
         self.in_head = self.in_head or tag == 'head'
         if self.in_head and tag not in {'head', 'meta', 'title'}:
             self.past_policy_position = True
@@ -118,16 +163,34 @@ class ReportHead(HTMLParser):
     def handle_endtag(self, tag):
         if tag == 'head':
             self.in_head = False
+        if tag == 'script':
+            self.in_script = False
 
     def handle_comment(self, data):
         self.has_notice |= self.notice in data
+
+
+ESCAPE = 'Put quoted or pasted text in as text, with <, > and & escaped.'
+
+
+def event_attribute_finding(tag, name):
+    return (f'<{tag}> has the inline event attribute {name}, which runs as a script. {ESCAPE} '
+            "For the report's own control, use addEventListener in its script.")
+
+
+def script_findings(scripts):
+    """What a script says that opens a window or moves the page."""
+    said = dict.fromkeys(' '.join(match.group(0).split()) for script in scripts for match in LEAVES_PAGE.finditer(script))
+    return [f'a script opens or moves to another address ("{what}"). Remove it: a reader leaves a report only by '
+            f'following a link. {ESCAPE}' for what in said]
 
 
 def standalone_findings(path):
     notice = Path(__file__).resolve().parents[1].joinpath('LICENSE').read_text(encoding='utf-8').strip()
     report = ReportHead(notice)
     report.feed(Path(path).read_text(encoding='utf-8-sig'))
-    findings = []
+    report.close()
+    findings = report.exit_findings()
     if not report.has_notice:
         findings.append('the standalone HTML is missing the complete bundled MIT notice comment.')
     if report.policy_count != 1 or not report.valid_policy:
@@ -576,8 +639,11 @@ PROBE = (r"""
   } finally {
     holes.forEach((hole, i) => hole.replaceWith(marked[i]));
   }
+  const eventAttributes = [...document.querySelectorAll('*')].flatMap(el =>
+    el.getAttributeNames().filter(name => /^on[a-z]+$/i.test(name)).map(name => [el.tagName.toLowerCase(), name]));
   return {
-    diagrams,
+    diagrams, eventAttributes,
+    scripts: [...document.querySelectorAll('script')].map(s => ({type: s.getAttribute('type') || '', text: s.textContent})),
     width, window: window.innerHeight, scrolls: doc.scrollWidth > width + 1, scrollWidth: doc.scrollWidth,
     wide: deepest.filter(el => doc.scrollWidth > width + 1 || clipped(el)).slice(0, 8).map(el => ({ slide: slideOf(el), what: say(el) })),
     chartText: chartText.slice(0, 8),
@@ -977,6 +1043,8 @@ def document_findings(probe):
     if probe['samples']:
         found.append(f"{probe['samples']} sample element(s) from the template remain (data-sample). "
                      'Replace or delete them.')
+    found += dict.fromkeys(event_attribute_finding(*seen) for seen in probe.get('eventAttributes', ()))
+    found += script_findings(s['text'] for s in probe.get('scripts', ()) if SCRIPT_TYPE.fullmatch(s['type']))
     for url in probe['external']:
         found.append(f'references an external asset {url}. Inline it, or drop it.')
     for anchor in probe.get('duplicates', []):
@@ -1230,7 +1298,8 @@ def check(path, out, lint_copy=True, strict_copy=False, screenshots=True, binary
                          '(npm i -g agent-browser && agent-browser install; tested with 0.26.0 and 0.45.1) '
                          'or check the render another way.')
     findings = standalone_findings(path)
-    if any('Content Security Policy' in finding for finding in findings):
+    # Only a report without the MIT notice is worth opening: the others lack the policy, or could leave the page.
+    if any('MIT notice' not in finding for finding in findings):
         return findings, []
     url = Path(path).resolve().as_uri()
     notes, browser, first = [], Browser(binary), True

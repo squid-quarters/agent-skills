@@ -86,7 +86,14 @@ alone. There is no diagram quota.
 | Size, time or trend | A chart with direct labels and units, or a timeline for events |
 | Exact values or tradeoffs | A short table with descriptive headings and aligned figures |
 
-Follow the [diagram and layout guide](references/layout.md) to draw them.
+Draw diagrams with the
+[Diagram Design](https://github.com/cathrynlavery/diagram-design#install)
+skill. Readout uses it and does not include it. Let it choose the form, the
+layout and what to cut. Then place the drawing in the slide with this
+template's classes and colours, as the [layout guide](references/layout.md)
+shows, so skip its questions about style. If it is not installed, draw with
+the layout guide alone, and tell the person once where to get it.
+
 When order matters, let the reader play a trace through the path. The still
 view always tells the complete story, and reduced motion shows only that.
 Let the paragraph say what the picture cannot, and cut narration that
@@ -99,15 +106,19 @@ repeats the drawing.
    every sample section. Keep the
    template notice, the content policy, the shared controls, styles and
    scripts. Set one accent colour for the topic.
-2. Put the single paragraph in `p.say`. The template indents its first line
+2. Put quoted or pasted text in as text, never as raw HTML. In the markup,
+   write its `<`, `>` and `&` as `&lt;`, `&gt;` and `&amp;`. In a script, set
+   it with `textContent`. Raw HTML can hold a script that opens another
+   address and takes the report's text with it.
+3. Put the single paragraph in `p.say`. The template indents its first line
    and justifies it. Labels, option costs, table cells and sources stay
    unindented and easy to scan.
-3. Cite the passage, revision or result beside its claim. When the status of
+4. Cite the passage, revision or result beside its claim. When the status of
    a claim matters, tag it. A plain `<span class="tag">` is green and means
    you observed it, as in `Measured`, `Ran it` or `Read in source`. For
    anything else add the class: `tag inferred`, `tag unverified` for
    `Not verified`, `tag call` for `My call` and `tag open` for `Open`.
-4. End with a compact `ul.src` list of the sources, what each one supports
+5. End with a compact `ul.src` list of the sources, what each one supports
    and its date or revision.
 
 Source links may point online. The file itself must render offline without
@@ -127,8 +138,9 @@ combined reply that the reader pastes into the originating chat.
 Run `python3 <skill-dir>/scripts/check-render.py <deck.html> --out <scratch-dir>`.
 It renders the file at phone and desktop widths in light and dark and saves
 a picture of every slide. It fails on what breaks the layout, the slide
-shape, the diagrams, the decisions or offline use. Wording and length appear
-as notes. Fix a note about length, and weigh the others against the reader.
+shape, the diagrams, the decisions or offline use, and on a script that takes
+the reader to another address. Wording and length appear as notes. Fix a note
+about length, and weigh the others against the reader.
 
 Look at every captured slide. Check for uneven gaps in justified lines,
 crowded tables and labels too small to read. Try any trace with motion

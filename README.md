@@ -11,7 +11,10 @@ into an offline HTML report. Each slide has one headline, with a figure, a
 short paragraph or both. A decision says what changes for the people it affects, and
 what happens if the reader declines. Readers can step through a flow, try
 [live controls](skills/readout/references/interactive-comparisons.md) and copy
-their answers back to chat.
+their answers back to chat. It draws its diagrams with
+[Diagram Design](https://github.com/cathrynlavery/diagram-design), a separate
+skill by Cathryn Lavery. Install that one too, with
+`npx skills add cathrynlavery/diagram-design`.
 
 ## Install either skill in a Codex project
 
@@ -161,10 +164,9 @@ assess screen-off playback on a real device.
 
 The repository is [MIT licensed](LICENSE). Keep Readout’s
 [MIT license](skills/readout/LICENSE), which names both copyright holders,
-and its [origin record](skills/readout/PROVENANCE.md) with it. Reports keep
-the same license text embedded. A report made with Readout 0.1.0 carries the
-earlier notice, so check it with the version that made it, which needs
-agent-browser 0.26.0. Spoken includes its [MIT license](skills/spoken/LICENSE),
+with it. Reports keep the same license text embedded. A report made with
+Readout 0.1.0 carries the earlier notice, so check it with the version that
+made it, which needs agent-browser 0.26.0. Spoken includes its [MIT license](skills/spoken/LICENSE),
 [origin record](skills/spoken/PROVENANCE.md) and the
 [Fraunces font license](skills/spoken/assets/OFL.txt). Voice models and
 runtime dependencies are separate downloads with their own terms.
