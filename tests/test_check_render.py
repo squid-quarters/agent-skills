@@ -770,9 +770,10 @@ class LeavesPageTests(unittest.TestCase):
                        "location.href='https://example.com'", "window.location = url", "document.location.href = url",
                        "top.location.replace(url)", "location.assign(url)",
                        "setTimeout(() => { location.href = 'https://example.com' }, 45000)",
-                       "navigation.navigate('https://example.com')"):
+                       "navigation.navigate('https://example.com')", "var location = 'https://example.com'"):
             with self.subTest(script=script):
-                for body in (f'<script>{script}</script>', f'<script type="module">{script}</script>'):
+                for body in (f'<script>{script}</script>', f'<script type="module">{script}</script>',
+                             f'<script type="text/jscript" type="application/json">{script}</script>'):
                     found = self.findings(body)
                     self.assertEqual(len(found), 1, found)
                     self.assertIn('a script opens or moves to another address', found[0])
@@ -792,9 +793,19 @@ class LeavesPageTests(unittest.TestCase):
                      '<script>location.hash = "D1"; room.location = "Hall 2"; panel.open(); dialog.open = true;</script>',
                      '<script>{ const location = "Hall 2"; function open(drawer) { return drawer; } }</script>',
                      '<script>const same = location == here, move = location => location;</script>',
+                     '<script>stop.location = "Hall 2"; desktop.open(); laptop.location = "Desk 4";</script>',
+                     '<script>// The panel stays open (see D1)\nhours.textContent = "Gate open (9 to 6)";</script>',
+                     '<script>map.querySelector(\'[data-location="north"]\').classList.add("on");</script>',
                      '<div data-onload="soon">Loans</div>', '<a href="https://example.com/rules">Rules</a>'):
             with self.subTest(body=body):
                 self.assertEqual(self.findings(body), [])
+
+    def test_a_report_that_lacks_only_its_notice_is_still_opened(self):
+        with tempfile.TemporaryDirectory() as directory:
+            page = Path(directory) / 'report.html'
+            page.write_text(clean_template().replace((SKILL / 'LICENSE').read_text(), ''))
+            with self.assertRaises(FileNotFoundError):
+                check_render.check(page, None, binary=str(Path(directory) / 'tried-to-launch'), screenshots=False)
 
     def test_such_a_report_is_never_opened(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -1032,12 +1043,16 @@ class RenderTests(unittest.TestCase):
 
     def test_the_browsers_own_reading_of_the_page_is_checked_too(self):
         # A browser leaves the svg at the <img>, and reads the entity in an svg's script. A plain parser does neither.
-        html = clean_template().replace('</main>', '<svg><style><img alt="" src="data:," onerror="1"></style></svg>'
+        html = clean_template().replace('</main>', '<svg><style><img alt="" src="data:," onerror="1">'
+                                        '<iframe title="Sample" srcdoc="&lt;meta http-equiv=refresh content=99&gt;'
+                                        '&lt;b onfocus=1&gt;"></iframe></style></svg>'
                                         '<svg><script>if (0) window.&#111;pen("/x")</script></svg></main>')
         done = self.check(html, '--no-copy', '--no-screenshots')
         self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
         self.assertEqual(done.stdout.count('<img> has the inline event attribute onerror'), 1, done.stdout)
         self.assertEqual(done.stdout.count('a script opens or moves to another address'), 1, done.stdout)
+        self.assertEqual(done.stdout.count('<b> has the inline event attribute onfocus'), 1, done.stdout)
+        self.assertEqual(done.stdout.count('a meta refresh moves the reader'), 1, done.stdout)
 
     def test_hidden_and_faded_content_fail(self):
         html = clean_template().replace('<main id="report"', '<main aria-hidden="true" id="report"')

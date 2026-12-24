@@ -163,9 +163,10 @@ the page to another address. The checker fails a report with an inline event
 attribute such as `onload`, a meta refresh, or a script that calls
 `window.open` or sets `location`, and it does so before opening the report. It
 reads what the script says and doesn't follow what it does. It can't notice a
-script that clicks a link it made, puts HTML in the page later, or builds the
-name of the call from pieces. Escaping quoted text keeps such scripts out, so
-read every script in the report that isn't the template's or your own.
+script that clicks a link it made, puts HTML in the page later, or writes the
+call another way, such as `window['location']`. Escaping quoted text keeps such
+scripts out. Read every script in the report that isn't the template's or your
+own.
 
 It checks the retained MIT notice and early offline policy, looks
 for hidden report sections, and uses real Tab input to check that focus

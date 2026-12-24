@@ -89,10 +89,11 @@ alone. There is no diagram quota.
 Draw diagrams with the
 [Diagram Design](https://github.com/cathrynlavery/diagram-design#install)
 skill. Readout uses it and does not include it. Let it choose the form, the
-layout and what to cut. Then place the drawing in the slide with this
-template's classes and colours, as the [layout guide](references/layout.md)
-shows, so skip its questions about style. If it is not installed, draw with
-the layout guide alone, and tell the person once where to get it.
+layout and what to cut. Then draw inside the slide with this template's
+classes and colours, as the [layout guide](references/layout.md) shows. Skip
+its questions about style, its pause to confirm the plan and its separate
+page: Readout's own check covers the drawing. If the skill is not installed,
+draw with the layout guide alone, and tell the person once where to get it.
 
 When order matters, let the reader play a trace through the path. The still
 view always tells the complete story, and reduced motion shows only that.

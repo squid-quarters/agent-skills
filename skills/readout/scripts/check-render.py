@@ -82,16 +82,17 @@ CSP_PRAGMA = 'content-security-policy'
 HTML_SPACE = ' \t\n\r\f'
 # The offline policy stops requests. It does not stop a script from opening a window or moving the page, and
 # either can carry the report's text to the address it opens. The search and hash of the current address are left
-# alone: a hash is a place in the report.
-_WINDOW = r'(?:window|self|top|parent|opener|globalThis|document|frames)\s*(?:\?\.|\.)\s*'
-_LOCATION = rf'(?:{_WINDOW}|(?<![\w$.]))location'
+# alone: a hash is a place in the report. A bare open( has no space before it here, so that words like
+# "open (9 to 6)" pass. A var called location is the window's own, so it moves the page; a let or const is not.
+_WINDOW = r'(?<![\w$])(?:window|self|top|parent|opener|globalThis|document|frames)\s*(?:\?\.|\.)\s*'
+_LOCATION = rf'(?:{_WINDOW}|(?<![\w$.-]))location'
 LEAVES_PAGE = re.compile(
-    rf'{_WINDOW}open\s*(?:\?\.\s*)?\(|(?<![\w$.])(?<!function )open\s*\('
-    rf'|(?<!let )(?<!var )(?<!const ){_LOCATION}(?:\s*\.\s*href)?\s*=(?![=>])'
+    rf'{_WINDOW}open\s*(?:\?\.\s*)?\(|(?<![\w$.])(?<!function )open\('
+    rf'|(?<!let )(?<!const ){_LOCATION}(?:\s*\.\s*href)?\s*=(?![=>])'
     rf'|{_LOCATION}\s*(?:\?\.|\.)\s*(?:assign|replace)\s*(?:\?\.\s*)?\('
     r'|(?<![\w$])navigation\s*(?:\?\.|\.)\s*navigate\s*(?:\?\.\s*)?\(')
 EVENT_ATTRIBUTE = re.compile(r'on[a-z]+', re.I)
-SCRIPT_TYPE = re.compile(r'\s*(?:module|(?:text|application)/(?:x-)?(?:java|ecma)script\s*(?:;.*)?)?\s*', re.I)
+DATA_TYPE = re.compile(r'\s*(?:[\w.+/-]*json|importmap)\s*(?:;.*)?', re.I)  # a script element that never runs
 
 
 class ReportHead(HTMLParser):
@@ -111,7 +112,7 @@ class ReportHead(HTMLParser):
 
     def look_for_exits(self, tag, attrs):
         """Note what could leave the page without a script, and the frames and scripts that could with one."""
-        self.in_script = tag == 'script' and all(SCRIPT_TYPE.fullmatch(value or '') for name, value in attrs if name == 'type')
+        self.in_script = tag == 'script' and not DATA_TYPE.fullmatch(next((value or '' for name, value in attrs if name == 'type'), ''))
         if self.in_script:
             self.scripts.append('')
         for name, value in attrs:
@@ -124,7 +125,7 @@ class ReportHead(HTMLParser):
                 self.exits += inner.exit_findings()
         if tag == 'meta' and any(name == 'http-equiv' and (value or '').strip(HTML_SPACE).lower() == 'refresh'
                                  for name, value in attrs):
-            self.exits.append('a meta refresh moves the reader to another page by itself. Remove it.')
+            self.exits.append(REFRESH)
 
     def handle_data(self, data):
         if self.in_script:
@@ -170,6 +171,7 @@ class ReportHead(HTMLParser):
         self.has_notice |= self.notice in data
 
 
+REFRESH = 'a meta refresh moves the reader to another page by itself. Remove it.'
 ESCAPE = 'Put quoted or pasted text in as text, with <, > and & escaped.'
 
 
@@ -182,7 +184,7 @@ def script_findings(scripts):
     """What a script says that opens a window or moves the page."""
     said = dict.fromkeys(' '.join(match.group(0).split()) for script in scripts for match in LEAVES_PAGE.finditer(script))
     return [f'a script opens or moves to another address ("{what}"). Remove it: a reader leaves a report only by '
-            f'following a link. {ESCAPE}' for what in said]
+            f"following a link. If this is the report's own function or variable, rename it. {ESCAPE}" for what in said]
 
 
 def standalone_findings(path):
@@ -639,11 +641,21 @@ PROBE = (r"""
   } finally {
     holes.forEach((hole, i) => hole.replaceWith(marked[i]));
   }
-  const eventAttributes = [...document.querySelectorAll('*')].flatMap(el =>
-    el.getAttributeNames().filter(name => /^on[a-z]+$/i.test(name)).map(name => [el.tagName.toLowerCase(), name]));
+  // The same look at the page as the browser reads it, templates and framed pages included.
+  const exits = {events: [], scripts: [], refresh: false};
+  const lookForExits = root => {
+    for (const el of root.querySelectorAll('*')) {
+      const tag = el.localName;
+      for (const name of el.getAttributeNames()) if (/^on[a-z]+$/i.test(name)) exits.events.push([tag, name]);
+      if (tag === 'script') exits.scripts.push([el.getAttribute('type') || '', el.textContent]);
+      if (tag === 'meta' && /^\s*refresh\s*$/i.test(el.getAttribute('http-equiv') || '')) exits.refresh = true;
+      if (el.content instanceof DocumentFragment) lookForExits(el.content);
+      if (el.srcdoc) lookForExits(new DOMParser().parseFromString(el.srcdoc, 'text/html'));
+    }
+  };
+  lookForExits(document);
   return {
-    diagrams, eventAttributes,
-    scripts: [...document.querySelectorAll('script')].map(s => ({type: s.getAttribute('type') || '', text: s.textContent})),
+    diagrams, exits,
     width, window: window.innerHeight, scrolls: doc.scrollWidth > width + 1, scrollWidth: doc.scrollWidth,
     wide: deepest.filter(el => doc.scrollWidth > width + 1 || clipped(el)).slice(0, 8).map(el => ({ slide: slideOf(el), what: say(el) })),
     chartText: chartText.slice(0, 8),
@@ -1043,8 +1055,10 @@ def document_findings(probe):
     if probe['samples']:
         found.append(f"{probe['samples']} sample element(s) from the template remain (data-sample). "
                      'Replace or delete them.')
-    found += dict.fromkeys(event_attribute_finding(*seen) for seen in probe.get('eventAttributes', ()))
-    found += script_findings(s['text'] for s in probe.get('scripts', ()) if SCRIPT_TYPE.fullmatch(s['type']))
+    exits = probe.get('exits', {})
+    found += dict.fromkeys(event_attribute_finding(*seen) for seen in exits.get('events', ()))
+    found += script_findings(text for kind, text in exits.get('scripts', ()) if not DATA_TYPE.fullmatch(kind))
+    found += [REFRESH] if exits.get('refresh') else []
     for url in probe['external']:
         found.append(f'references an external asset {url}. Inline it, or drop it.')
     for anchor in probe.get('duplicates', []):
