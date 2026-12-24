@@ -87,15 +87,15 @@ HTML_SPACE = ' \t\n\r\f'
 _WINDOW = r'(?<![\w$])(?:window|self|top|parent|opener|globalThis|document|frames)\s*(?:\?\.|\.)\s*'
 _LOCATION = rf'(?:{_WINDOW}|(?<![\w$.]))location'
 LEAVES_PAGE = re.compile(
-    rf'{_WINDOW}open\s*(?:\?\.\s*)?\(|(?<![\w$.])(?<!function )open\('
+    rf'{_WINDOW}open\s*(?:\?\.\s*)?\(|(?<![\w$.])(?<!function )open(?:\s*\?\.\s*)?\('
     rf'|(?<!let )(?<!const )(?<!-){_LOCATION}(?:\s*\.\s*href)?\s*=(?![=>])'
     rf'|{_LOCATION}\s*(?:\?\.|\.)\s*(?:assign|replace)\s*(?:\?\.\s*)?\('
     r'|(?<![\w$])navigation\s*(?:\?\.|\.)\s*navigate\s*(?:\?\.\s*)?\(')
-# With a space, "open (" is also plain English, so it counts only outside comments and strings.
-SPACED_OPEN = re.compile(r'(?<![\w$.])(?<![.]\s)(?<!function )open\s+\(')
+# With a space, "open (" is also plain English, so it counts only outside comments and strings, and not after a word.
+SPACED_OPEN = re.compile(r'(?:(?<![\w$.])(?<![\w$.][ \t])|(?<=\breturn )|(?<=\bawait )|(?<=\belse )|(?<=\bvoid ))open\s+\(')
 COMMENT_OR_STRING = re.compile(r"""//[^\n]*|/\*.*?\*/|'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|`(?:\\.|[^`\\])*`""", re.S)
 # The browser moves such a template into a part of the page that a script can't look into.
-SHADOW_TEMPLATE = re.compile(r"""<template(?:[^>"']|"[^"]*"|'[^']*')*?\sshadowrootmode""", re.I)
+SHADOW_TEMPLATE = re.compile(r'<template\b[^<]*?shadowrootmode', re.I)
 EVENT_ATTRIBUTE = re.compile(r'on[a-z]+', re.I)
 DATA_TYPE = re.compile(r'\s*(?:[\w.+/-]*json|importmap)\s*(?:;.*)?', re.I)  # a script element that never runs
 
@@ -193,8 +193,11 @@ def code_only(script):
 
 def script_findings(scripts):
     """What a script says that opens a window or moves the page."""
-    said = dict.fromkeys(' '.join(match.group(0).split()) for script in scripts
-                         for match in (*LEAVES_PAGE.finditer(script), *SPACED_OPEN.finditer(code_only(script))))
+    said = {}
+    for script in scripts:
+        code = code_only(script)
+        for match in (*LEAVES_PAGE.finditer(script), *LEAVES_PAGE.finditer(code), *SPACED_OPEN.finditer(code)):
+            said[''.join(match.group(0).split())] = None
     return [f'a script opens or moves to another address ("{what}"). Remove it: a reader leaves a report only by '
             f"following a link. If this is the report's own function or variable, rename it. {ESCAPE}" for what in said]
 

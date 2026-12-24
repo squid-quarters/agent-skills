@@ -772,7 +772,9 @@ class LeavesPageTests(unittest.TestCase):
                        "setTimeout(() => { location.href = 'https://example.com' }, 45000)",
                        "navigation.navigate('https://example.com')", "var location = 'https://example.com'",
                        "open ('https://example.com')", "open\n('https://example.com')", "open/* */('https://example.com')",
-                       "`${open ('https://example.com')}`", "0-location.assign('https://example.com')"):
+                       "`${open ('https://example.com')}`", "0-location.assign('https://example.com')", "open?.('https://example.com')",
+                       "location/* */.assign('https://example.com')", "const url = 'https://example.com'\nopen (url)",
+                       "if (0) {} else open ('https://example.com')"):
             with self.subTest(script=script):
                 for body in (f'<script>{script}</script>', f'<script type="module">{script}</script>',
                              f'<script type="text/jscript" type="application/json">{script}</script>'):
@@ -798,13 +800,15 @@ class LeavesPageTests(unittest.TestCase):
                      '<script>stop.location = "Hall 2"; desktop.open(); laptop.location = "Desk 4";</script>',
                      '<script>// The panel stays open (see D1)\nhours.textContent = "Gate open (9 to 6)";</script>',
                      "<script>hours.textContent = 'It\\'s open (' + mins + ' min)' + `Open now, open (${mins} min)`;</script>",
+                     '<script>list.innerHTML = `<ul>${rows.map(r => `<li>Gate open (${r.min} min)</li>`).join("")}</ul>`;</script>',
                      '<script>map.querySelector(\'[data-location="north"]\').classList.add("on");</script>',
                      '<div data-onload="soon">Loans</div>', '<a href="https://example.com/rules">Rules</a>'):
             with self.subTest(body=body):
                 self.assertEqual(self.findings(body), [])
 
     def test_a_part_the_check_cannot_look_into_fails(self):
-        for template in ('<template shadowrootmode="closed"><p>x</p></template>', '<TEMPLATE id=">" ShadowRootMode=open></TEMPLATE>',
+        for template in ('<template shadowrootmode="closed"><p>x</p></template>', '<TEMPLATE id=">"ShadowRootMode=open></TEMPLATE>',
+                         '<template/shadowrootmode="open"></template>',
                          '<svg><style><img alt="" src="data:,"><b><template shadowrootmode=closed></template></b></style></svg>'):
             with self.subTest(template=template):
                 self.assertIn('shadowrootmode', ' '.join(self.findings(template)))
@@ -1055,13 +1059,14 @@ class RenderTests(unittest.TestCase):
         # A browser leaves the svg at the <img>, and reads the entity in an svg's script. A plain parser does neither.
         html = clean_template().replace('</main>', '<svg><style><img alt="" src="data:," onerror="1">'
                                         '<iframe title="Sample" srcdoc="&lt;meta http-equiv=refresh content=99&gt;'
-                                        '&lt;b onfocus=1&gt;"></iframe></style></svg>'
+                                        '&lt;b onfocus=1&gt;"></iframe><template><b onblur="1"></b></template></style></svg>'
                                         '<svg><script>if (0) window.&#111;pen("/x")</script></svg></main>')
         done = self.check(html, '--no-copy', '--no-screenshots')
         self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
         self.assertEqual(done.stdout.count('<img> has the inline event attribute onerror'), 1, done.stdout)
         self.assertEqual(done.stdout.count('a script opens or moves to another address'), 1, done.stdout)
         self.assertEqual(done.stdout.count('<b> has the inline event attribute onfocus'), 1, done.stdout)
+        self.assertEqual(done.stdout.count('<b> has the inline event attribute onblur'), 1, done.stdout)
         self.assertEqual(done.stdout.count('a meta refresh moves the reader'), 1, done.stdout)
 
     def test_hidden_and_faded_content_fail(self):
