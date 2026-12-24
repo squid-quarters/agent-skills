@@ -770,7 +770,9 @@ class LeavesPageTests(unittest.TestCase):
                        "location.href='https://example.com'", "window.location = url", "document.location.href = url",
                        "top.location.replace(url)", "location.assign(url)",
                        "setTimeout(() => { location.href = 'https://example.com' }, 45000)",
-                       "navigation.navigate('https://example.com')", "var location = 'https://example.com'"):
+                       "navigation.navigate('https://example.com')", "var location = 'https://example.com'",
+                       "open ('https://example.com')", "open\n('https://example.com')", "open/* */('https://example.com')",
+                       "`${open ('https://example.com')}`", "0-location.assign('https://example.com')"):
             with self.subTest(script=script):
                 for body in (f'<script>{script}</script>', f'<script type="module">{script}</script>',
                              f'<script type="text/jscript" type="application/json">{script}</script>'):
@@ -795,10 +797,18 @@ class LeavesPageTests(unittest.TestCase):
                      '<script>const same = location == here, move = location => location;</script>',
                      '<script>stop.location = "Hall 2"; desktop.open(); laptop.location = "Desk 4";</script>',
                      '<script>// The panel stays open (see D1)\nhours.textContent = "Gate open (9 to 6)";</script>',
+                     "<script>hours.textContent = 'It\\'s open (' + mins + ' min)' + `Open now, open (${mins} min)`;</script>",
                      '<script>map.querySelector(\'[data-location="north"]\').classList.add("on");</script>',
                      '<div data-onload="soon">Loans</div>', '<a href="https://example.com/rules">Rules</a>'):
             with self.subTest(body=body):
                 self.assertEqual(self.findings(body), [])
+
+    def test_a_part_the_check_cannot_look_into_fails(self):
+        for template in ('<template shadowrootmode="closed"><p>x</p></template>', '<TEMPLATE id=">" ShadowRootMode=open></TEMPLATE>',
+                         '<svg><style><img alt="" src="data:,"><b><template shadowrootmode=closed></template></b></style></svg>'):
+            with self.subTest(template=template):
+                self.assertIn('shadowrootmode', ' '.join(self.findings(template)))
+        self.assertEqual(self.findings('<p>&lt;template shadowrootmode="open"&gt;</p><template><p>x</p></template>'), [])
 
     def test_a_report_that_lacks_only_its_notice_is_still_opened(self):
         with tempfile.TemporaryDirectory() as directory:

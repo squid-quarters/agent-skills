@@ -82,15 +82,20 @@ CSP_PRAGMA = 'content-security-policy'
 HTML_SPACE = ' \t\n\r\f'
 # The offline policy stops requests. It does not stop a script from opening a window or moving the page, and
 # either can carry the report's text to the address it opens. The search and hash of the current address are left
-# alone: a hash is a place in the report. A bare open( has no space before it here, so that words like
-# "open (9 to 6)" pass. A var called location is the window's own, so it moves the page; a let or const is not.
+# alone: a hash is a place in the report. A var called location is the window's own, so it moves the page; a let
+# or const is not.
 _WINDOW = r'(?<![\w$])(?:window|self|top|parent|opener|globalThis|document|frames)\s*(?:\?\.|\.)\s*'
-_LOCATION = rf'(?:{_WINDOW}|(?<![\w$.-]))location'
+_LOCATION = rf'(?:{_WINDOW}|(?<![\w$.]))location'
 LEAVES_PAGE = re.compile(
     rf'{_WINDOW}open\s*(?:\?\.\s*)?\(|(?<![\w$.])(?<!function )open\('
-    rf'|(?<!let )(?<!const ){_LOCATION}(?:\s*\.\s*href)?\s*=(?![=>])'
+    rf'|(?<!let )(?<!const )(?<!-){_LOCATION}(?:\s*\.\s*href)?\s*=(?![=>])'
     rf'|{_LOCATION}\s*(?:\?\.|\.)\s*(?:assign|replace)\s*(?:\?\.\s*)?\('
     r'|(?<![\w$])navigation\s*(?:\?\.|\.)\s*navigate\s*(?:\?\.\s*)?\(')
+# With a space, "open (" is also plain English, so it counts only outside comments and strings.
+SPACED_OPEN = re.compile(r'(?<![\w$.])(?<![.]\s)(?<!function )open\s+\(')
+COMMENT_OR_STRING = re.compile(r"""//[^\n]*|/\*.*?\*/|'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|`(?:\\.|[^`\\])*`""", re.S)
+# The browser moves such a template into a part of the page that a script can't look into.
+SHADOW_TEMPLATE = re.compile(r"""<template(?:[^>"']|"[^"]*"|'[^']*')*?\sshadowrootmode""", re.I)
 EVENT_ATTRIBUTE = re.compile(r'on[a-z]+', re.I)
 DATA_TYPE = re.compile(r'\s*(?:[\w.+/-]*json|importmap)\s*(?:;.*)?', re.I)  # a script element that never runs
 
@@ -180,9 +185,16 @@ def event_attribute_finding(tag, name):
             "For the report's own control, use addEventListener in its script.")
 
 
+def code_only(script):
+    """The script without its comments and strings. What a template string works out in ${...} is code, so it stays."""
+    return COMMENT_OR_STRING.sub(lambda match: f" {' '.join(re.findall(r'[$]{(.*?)}', match[0], re.S))} "
+                                 if match[0][0] == '`' else ' ' if match[0][0] == '/' else '""', script)
+
+
 def script_findings(scripts):
     """What a script says that opens a window or moves the page."""
-    said = dict.fromkeys(' '.join(match.group(0).split()) for script in scripts for match in LEAVES_PAGE.finditer(script))
+    said = dict.fromkeys(' '.join(match.group(0).split()) for script in scripts
+                         for match in (*LEAVES_PAGE.finditer(script), *SPACED_OPEN.finditer(code_only(script))))
     return [f'a script opens or moves to another address ("{what}"). Remove it: a reader leaves a report only by '
             f"following a link. If this is the report's own function or variable, rename it. {ESCAPE}" for what in said]
 
@@ -190,9 +202,12 @@ def script_findings(scripts):
 def standalone_findings(path):
     notice = Path(__file__).resolve().parents[1].joinpath('LICENSE').read_text(encoding='utf-8').strip()
     report = ReportHead(notice)
-    report.feed(Path(path).read_text(encoding='utf-8-sig'))
+    source = Path(path).read_text(encoding='utf-8-sig')
+    report.feed(source)
     report.close()
     findings = report.exit_findings()
+    if SHADOW_TEMPLATE.search(source):
+        findings.append(f'a template has shadowrootmode, which hides its content from this check. Remove the attribute. {ESCAPE}')
     if not report.has_notice:
         findings.append('the standalone HTML is missing the complete bundled MIT notice comment.')
     if report.policy_count != 1 or not report.valid_policy:
