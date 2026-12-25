@@ -3,6 +3,16 @@
 Use the full commit SHA with the [installation and recovery guide](README.md#install-either-skill-in-a-codex-project).
 For a ZIP install, select the named skill archive under Assets. The automatic source archives contain the whole repository.
 
+## [Readout 0.2.1](https://github.com/squid-quarters/agent-skills/releases/tag/readout-v0.2.1)
+
+Uses the verified commit [`70c34c2e8df6a39b74ea7d09439a34451e9f8572`](https://github.com/squid-quarters/agent-skills/commit/70c34c2e8df6a39b74ea7d09439a34451e9f8572).
+Spoken stays at 0.1.0.
+
+The checker refuses a report that could open another web address by itself, for example through someone else's text pasted in as raw HTML ([#13](https://github.com/squid-quarters/agent-skills/issues/13)). It can't notice every way, so put someone else's text in as text. A report whose own buttons use `onclick` attributes now fails: use `addEventListener` in its script. So can a function or variable of its own called `open` or `location`: rename it. Readout now draws its diagrams with [Diagram Design](https://github.com/cathrynlavery/diagram-design), a separate skill to install as well.
+
+- [`skills/readout`](https://github.com/squid-quarters/agent-skills/tree/70c34c2e8df6a39b74ea7d09439a34451e9f8572/skills/readout) · [`readout-v0.2.1.zip`](https://github.com/squid-quarters/agent-skills/releases/download/readout-v0.2.1/readout-v0.2.1.zip)
+- ZIP SHA-256 `fe929e539d9776fd7caa7878147a1716bc71047d67aa44e96b634bd45e7a5d82`
+
 ## [Readout 0.2.0](https://github.com/squid-quarters/agent-skills/releases/tag/readout-v0.2.0)
 
 Uses the verified commit [`2a687767b8c65320ec505c75637b8a1fc99f0b27`](https://github.com/squid-quarters/agent-skills/commit/2a687767b8c65320ec505c75637b8a1fc99f0b27).
