@@ -764,6 +764,41 @@ class LeavesPageTests(unittest.TestCase):
                 self.assertIn('inline event attribute on', found[0])
                 self.assertIn('escaped', found[0])
 
+    def test_treat_script_examples_as_text_even_in_a_textarea_or_title(self):
+        # The source check is deliberately conservative across HTML and SVG contexts.
+        for tag in ('textarea', 'title'):
+            with self.subTest(tag=tag):
+                example = f'<{tag}>&lt;script src="widget.js"&gt;&lt;/script&gt;</{tag}>'
+                self.assertEqual(self.findings(example), [])
+                for body in (example + '<script src="widget.js"></script>',
+                             f'<{tag}><script src="widget.js"></script></{tag}>'):
+                    found = self.findings(body)
+                    self.assertEqual(len(found), 1)
+                    self.assertIn('escaped', found[0])
+
+    def test_loaded_scripts_and_javascript_addresses_fail_before_launch(self):
+        for body, expected in (
+            ('<script async src="https://example.com/widget.js"></script>', '<script> has a src attribute'),
+            ('<script src="data:text/javascript,void 0"></script>', '<script> has a src attribute'),
+            ('<script src="MIT notice.js"></script>', '<script> has a src attribute'),
+            ('<svg><script href="widget.js"></script></svg>', '<script> has a href attribute'),
+            ('<svg><script xlink:href="widget.js"></script></svg>', '<script> has a xlink:href attribute'),
+            ('<a href="javascript:void 0">Source</a>', 'a javascript: address in href'),
+            ('<a href=" Java&#10;Script:void 0">Source</a>', 'a javascript: address in href'),
+            ('<iframe title="Sample" src="javascript:void 0"></iframe>', 'a javascript: address in src'),
+            ('<button formaction="javascript:void 0">Submit</button>', 'a javascript: address in formaction'),
+            ('<iframe title="Sample" srcdoc="&lt;a href=&quot;javascript:void 0&quot;&gt;Source&lt;/a&gt;"></iframe>',
+             'a javascript: address in href'),
+        ):
+            with self.subTest(body=body), tempfile.TemporaryDirectory() as directory:
+                page = Path(directory) / 'report.html'
+                page.write_text(clean_template().replace('</main>', f'{body}</main>'))
+                findings, notes = check_render.check(page, None, binary=str(Path(directory) / 'must-not-launch'),
+                                                    screenshots=False)
+                self.assertEqual(len(findings), 1, findings)
+                self.assertIn(expected, findings[0])
+                self.assertEqual(notes, [])
+
     def test_a_script_that_opens_or_moves_to_another_address_fails(self):
         for script in ("window.open('https://example.com')", "open('https://example.com')", "self . open ('/x')",
                        "window?.open?.('https://example.com')", "location = 'https://example.com'",

@@ -147,9 +147,8 @@ cause. Start it when the reader acts, and make the still view complete.
 The checked setup uses Python 3.12.2 and agent-browser 0.26.0 or 0.45.1 with a
 compatible Chromium runtime. The checker launches Chromium with no way to reach
 the network, so nothing a report asks for is fetched. It reports the remote
-images, scripts, styles, fonts and frames a report uses. It doesn't report a
-script's fetch, beacon or WebSocket, which the report's offline policy
-refuses.
+images, styles, fonts and frames a report uses. The report's offline policy
+refuses network requests from scripts, including fetch, beacons and WebSockets.
 
 To block the network, the checker adds to `AGENT_BROWSER_ARGS`. It keeps what
 that variable already holds, except proxy switches. agent-browser 0.26.0 cuts
@@ -158,15 +157,18 @@ agent-browser config file don't apply during the check, so put any you need in
 the variable. If your agent-browser settings attach to a browser that is
 already running or hosted elsewhere, the checker can't block its network.
 
-The offline policy also doesn't stop a script from opening a window or moving
-the page to another address. The checker fails a report with an inline event
-attribute such as `onload`, a meta refresh, or a script that calls
-`window.open` or sets `location`, and it does so before opening the report. It
-reads what the script says and doesn't follow what it does. It can't notice a
-script that clicks a link it made, puts HTML in the page later, or writes the
-call another way, such as `window['location']`. Escaping quoted text keeps such
-scripts out. Read every script in the report that isn't the template's or your
-own.
+Before opening the report, the checker rejects script elements with a source
+address, `javascript:` addresses, inline event attributes such as `onload`,
+meta refresh, and scripts that call `window.open` or set `location`. It also
+checks HTML inside a frame's `srcdoc`. The source check reads script text.
+It can miss behavior such as a script clicking a link it made, inserting HTML
+later or using `window['location']`. Review any scripts
+you did not write or take from the template.
+
+The source check can flag a literal script example even where a browser
+would display it as text. Escape quoted markup in titles and text areas too.
+For example, write `&lt;script src="demo.js"&gt;&lt;/script&gt;` to show the
+tag to a reader.
 
 It checks the retained MIT notice and early offline policy, looks
 for hidden report sections, and uses real Tab input to check that focus

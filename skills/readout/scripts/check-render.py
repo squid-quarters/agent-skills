@@ -6,10 +6,10 @@ three lines at 1280 px, sample slides left in from the template, external assets
 internal links, an accent too light for white text, arrow keys or the light/dark
 switch not working.
 
-Fails before opening the report on what could take a reader's browser to another address by itself:
-an inline event attribute (onload, onclick), a meta refresh, and a script that calls window.open or
-sets the page's location. The same goes for a page held in a frame's srcdoc. It reads the script's
-text, so it can miss an address opened another way: see references/layout.md.
+Before opening the report, the checker rejects script elements with a source address, javascript:
+addresses, inline event attributes (onload, onclick), meta refresh, and scripts that call
+window.open or set the page's location. It also checks HTML in a frame's srcdoc. It reads the
+script's text, so it can miss an address opened another way. See references/layout.md.
 
 A slide fails when it does not have exactly one title, when it has a subtitle or more than one
 paragraph, or when the steps of a traced flow are not numbered from 1. What is marked data-exact
@@ -98,6 +98,8 @@ COMMENT_OR_STRING = re.compile(r"""//[^\n]*|/\*.*?\*/|'(?:\\.|[^'\\\n])*'|"(?:\\
 SHADOW_TEMPLATE = re.compile(r'<template\b[^<]*?shadowrootmode', re.I)
 EVENT_ATTRIBUTE = re.compile(r'on[a-z]+', re.I)
 DATA_TYPE = re.compile(r'\s*(?:[\w.+/-]*json|importmap)\s*(?:;.*)?', re.I)  # a script element that never runs
+SCRIPT_ADDRESS = ('href', 'xlink:href', 'src', 'action', 'formaction', 'data')
+JAVASCRIPT_URL = re.compile(r'[\x00-\x20]*javascript:', re.I | re.ASCII)
 
 
 class ReportHead(HTMLParser):
@@ -128,6 +130,10 @@ class ReportHead(HTMLParser):
                 inner.feed(value)
                 inner.close()
                 self.exits += inner.exit_findings()
+            elif tag == 'script' and name in ('src', 'href', 'xlink:href'):
+                self.exits.append(f'<script> has a {name} attribute. Keep report code inline or remove the tag. {ESCAPE}')
+            elif name in SCRIPT_ADDRESS and JAVASCRIPT_URL.match(re.sub(r'[\t\n\r]', '', value or '')):
+                self.exits.append(f'<{tag}> has a javascript: address in {name}, which runs as a script. {ESCAPE}')
         if tag == 'meta' and any(name == 'http-equiv' and (value or '').strip(HTML_SPACE).lower() == 'refresh'
                                  for name, value in attrs):
             self.exits.append(REFRESH)
