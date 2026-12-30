@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Spoken · Give your reading list a voice. · Squid Quarters</title>
+  <meta name="description" content="Ask your agent to turn an article or PDF into a portable audio website. Listen at your own pace and pick up where you left off.">
+  <link rel="icon" href="icon.svg">
+  <link rel="stylesheet" href="../site.css">
+  <script defer src="../visit.js"></script>
+  <script defer src="sample/stride.js"></script>
+  <script defer src="sample/envelope.js"></script>
+  <script defer src="../scene.js"></script>
+</head>
+<body class="spoken">
+<a href="#main" class="skip">Skip to content</a>
+<header class="wrap mast">
+  <a class="brand" href="../index.html#spoken" aria-label="Spoken · All skills"><img height="28" width="28" src="icon.svg" alt="">Spoken</a>
+  <nav><a href="#example">Example</a><a href="#install">Install</a><a class="all" href="../index.html#spoken">All skills <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18 18 6M6 6h12v12"/></svg></a></nav>
+</header>
+<main id="main">
+  <section class="hero wrap">
+    <div class="intro">
+      <h1>Give your reading&nbsp;list a&nbsp;voice.</h1>
+      <p>Ask your agent to turn an article or PDF into a portable audio website. Listen at your own pace and pick up where you left off.</p>
+      <a href="#example" class="cta">Try the reader <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v17m-7-7 7 7 7-7"/></svg></a>
+      <a class="quiet" href="#install">Get Spoken</a>
+    </div>
+    <figure class="explain">
+      <div class="illustration" aria-hidden="true">
+        <canvas id="shader"></canvas>
+          <img id="poster" src="sample/raspberry.webp" alt="" width="1387" height="751">
+          <canvas id="companion" hidden></canvas>
+          <span class="phrase">The shortest route home takes eleven minutes.</span>
+          <svg class="meter" viewBox="0 0 256 42" stroke="currentColor" stroke-linecap="round" fill="none">
+            <g id="score" stroke-width="2"></g>
+          </svg>
+      </div>
+      <figcaption>
+        <div hidden class="switch" role="group" aria-label="Choose a companion">
+          <button data-bird="raspberry" aria-pressed="true">Raspberry</button>
+          <button data-bird="herb" aria-pressed="false">Herb</button>
+          <button data-bird="kumquat" aria-pressed="false">Kumquat</button>
+        </div>
+        <div class="transport"><button id="motion" hidden aria-label="Pause animation"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4v16l13-8Z"/></svg><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 3-6l-3 3m0-6v6h6"/></svg></button><span id="caption">Turn an article into a narrated, bookmarked reader.</span></div>
+        <div class="progress" aria-hidden="true"></div>
+      </figcaption>
+    </figure>
+  </section>
+  <section class="wash" id="example">
+    <div class="wrap pair">
+      <div class="copy">
+        <h2>Listen to the long way home.</h2>
+        <p>Follow a short essay past a repair shop and a bakery. The reader highlights each passage as Kokoro Heart, a synthetic voice, reads it aloud.</p>
+        <p>Try a bookmark, jump to the last section, then return to the line you saved.</p>
+        <a class="cta" href="sample/index.html" data-demo>Open the reader <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a>
+      </div>
+      <figure class="excerpt">
+        <figcaption>Why I Take the Long Way Home <span>Full essay · 0:59</span></figcaption>
+        <blockquote id="said">The shortest route home takes eleven minutes. I know this because my phone tells me every afternoon, just as I turn the other way.</blockquote>
+        <div class="player"><button type="button" id="listen" hidden>Hear 8 seconds</button><span>AI voice · Kokoro Heart</span></div>
+        <p id="audio-status" role="status"></p>
+        <a id="text-link" href="sample/index.html#content-map" hidden>Read the transcript</a>
+        <audio preload="none" src="sample/media/walking.m4a"></audio>
+      </figure>
+    </div>
+  </section>
+  <section class="wrap pair explain-copy">
+      <h2>Written for the page.<br>Edited for the ear.</h2>
+      <div><p>A table of contents helps you find a chapter. Hearing every page number slows you down. Ask for a listening edit before recording.</p>
+      <p>Review what your agent skips, check that important footnotes still make sense, then generate the audio locally. The finished folder holds the reader, recording and timing data.</p></div>
+  </section>
+  <section class="wrap pair install" id="install">
+    <div><h2>Install Spoken</h2>
+      <a href="https://github.com/squid-quarters/agent-skills/releases/tag/spoken-v0.1.0">Version 0.1.0 on GitHub <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
+    </div>
+    <div>
+      <p>For narration, have your agent check for Python 3.12, uv, curl, FFmpeg and FFprobe. Kokoro and its voice files download separately. You can also supply your own recording.</p>
+      <p>From your project folder, run this command with Node.js installed. Choose Claude Code or Codex in the installer.</p>
+      <div class="snippet"><code tabindex="0">npx skills add squid-quarters/agent-skills --skill spoken</code><button data-copy hidden>Copy</button></div>
+      <p class="receipt" role="status"></p>
+      <p>Start a fresh session, attach your article and try</p>
+      <blockquote>“Use Spoken to make an audio site from this article. Show me the listening edit before you record it.”</blockquote>
+      <p class="fine">For a specific version or an update, use the <a href="https://github.com/squid-quarters/agent-skills#install-either-skill-in-a-codex-project">Codex installation and recovery guide</a>.</p>
+    </div>
+  </section>
+</main>
+<footer class="wrap"><a href="../index.html#spoken"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg> All skills</a><a href="https://github.com/squid-quarters/agent-skills">Squid Quarters on GitHub <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18 18 6M6 6h12v12"/></svg></a></footer>
+<dialog id="sample" aria-labelledby="sample-title">
+  <div class="tools"><h2 id="sample-title">Why I Take the Long Way Home</h2>
+    <a href="sample/index.html" target="_blank" rel="noopener">New tab <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
+    <button data-close>Close <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button>
+  </div>
+  <div class="stage"><div class="waiting"><p role="status"></p><button data-retry hidden>Try again</button></div></div>
+</dialog>
+</body>
+</html>
