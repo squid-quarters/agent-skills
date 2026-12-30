@@ -1,5 +1,9 @@
 # Squid Quarters Agent Skills
 
+[Explore the catalogue](https://squid-quarters.github.io/agent-skills/),
+[listen to a Spoken article](https://squid-quarters.github.io/agent-skills/spoken/)
+or [try a Readout decision](https://squid-quarters.github.io/agent-skills/readout/).
+
 [Spoken](skills/spoken/SKILL.md) turns English text into a chaptered audiobook
 and an offline website. Readers can follow the transcript, bookmark a passage,
 adjust playback speed and resume later. The [listening edit](skills/spoken/references/listening.md)

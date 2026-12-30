@@ -1,0 +1,111 @@
+<!doctype html>
+<!-- Spoken reader code and original artwork
+MIT License
+
+Copyright (c) 2026 Squid Quarters
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width,initial-scale=1" />
+		<title>Why I Take the Long Way Home</title>
+		<link rel="stylesheet" href="reader.css" />
+		<script src="player.js" defer></script>
+		<link rel="stylesheet" href="motion.css" />
+		<script src="envelope.js" defer></script>
+		<script src="stride.js" defer></script>
+		<script src="motion.js" defer></script>
+	</head>
+	<body>
+		<a class="skip" href="#transcript">Skip to transcript</a>
+		<header class="masthead"><h1>Why I Take the Long Way Home</h1></header>
+		<div id="player" class="player" role="region" aria-label="Audio player">
+			<div class="console">
+				<audio controls preload="metadata" src="media/walking.m4a" aria-label="Narration"></audio>
+				<div id="transport" class="transport" role="group" aria-label="Playback navigation" hidden>
+					<button id="previous-section" type="button" aria-label="Previous section">
+						Previous
+					</button>
+					<button id="backward" type="button" aria-label="Back 15 seconds">−15 s</button>
+					<button id="forward" type="button" aria-label="Forward 15 seconds">+15 s</button>
+					<button id="next-section" type="button" aria-label="Next section">Next</button>
+				</div>
+				<div id="tools" class="tools" hidden>
+					<label
+						>Speed
+						<select id="speed">
+							<option value="0.75">0.75×</option>
+							<option value="1" selected>1×</option>
+							<option value="1.25">1.25×</option>
+							<option value="1.5">1.5×</option>
+							<option value="2">2×</option>
+						</select></label
+					>
+					<label><input type="checkbox" id="follow" checked /> Follow reading</label>
+					<button id="return" type="button" aria-label="Return to audio">Return</button>
+					<button id="resume" type="button" hidden></button>
+					<button id="save-bookmark" type="button">Bookmark</button>
+					<a href="#bookmarks" aria-label="View saved bookmarks">Bookmarks</a>
+				</div>
+				<div id="progress-row" class="progress" hidden>
+					<input
+						id="position"
+						type="range"
+						min="0"
+						value="0"
+						step="1"
+						aria-label="Position in document"
+					/>
+					<span id="clock"></span>
+				</div>
+				<div id="current-section" hidden></div>
+				<div id="status" role="status"></div>
+				<div id="bookmark-status" role="status"></div>
+			</div>
+		</div>
+		<div class="layout">
+			<aside>
+				<nav aria-label="Contents">
+					<h2>Contents</h2>
+					<ol>
+						<li><a href="#content-shortcut" data-seek="0">The shortcut</a></li><li><a href="#content-noticing" data-seek="18500">The things you start to notice</a></li><li><a href="#content-margin" data-seek="41404">A little room in the day</a></li>
+					</ol>
+				</nav>
+				<div id="bookmarks" tabindex="-1" hidden>
+					<h2>Saved bookmarks</h2>
+					<p id="bookmarks-empty">No bookmarks yet.</p>
+					<ul id="bookmark-list"></ul>
+				</div>
+				<details>
+					<summary>Audio files</summary>
+					<ul>
+						<li><a href="media/walking.m4a">Audio file 1 · walking</a></li>
+					</ul>
+				</details>
+			</aside>
+			<main id="transcript" tabindex="-1"><section id="content-shortcut" tabindex="-1"><header><h2>The shortcut</h2><button hidden data-seek="0" aria-label="Seek to section: The shortcut">Seek to section</button></header><div class="passage" id="content-map"><p class="prose">The shortest route home takes eleven minutes. I know this because my phone tells me every afternoon, just as I turn the other way.</p><div class="passage-actions" hidden><button data-seek="0" aria-label="Seek: The shortest route home takes eleven minutes. I know this because my pho">Seek</button><button data-seek="0" data-play aria-label="Listen from here: The shortest route home takes eleven minutes. I know this because my pho">Listen from here</button></div></div><div class="passage" id="content-extra"><p class="prose">The longer route takes me past a repair shop, a bakery, and a strip of land so narrow that the city seems to have forgotten it. The difference is nine minutes.</p><div class="passage-actions" hidden><button data-seek="8136" aria-label="Seek: The longer route takes me past a repair shop, a bakery, and a strip of l">Seek</button><button data-seek="8136" data-play aria-label="Listen from here: The longer route takes me past a repair shop, a bakery, and a strip of l">Listen from here</button></div></div></section><section id="content-noticing" tabindex="-1"><header><h2>The things you start to notice</h2><button hidden data-seek="18500" aria-label="Seek to section: The things you start to notice">Seek to section</button></header><div class="passage" id="content-chairs"><p class="prose">In the window of the repair shop, two wooden chairs face each other. Every few days one of them changes. A new seat, a different back, a leg clamped in place until the glue dries.</p><div class="passage-actions" hidden><button data-seek="18500" aria-label="Seek: In the window of the repair shop, two wooden chairs face each other. Eve">Seek</button><button data-seek="18500" data-play aria-label="Listen from here: In the window of the repair shop, two wooden chairs face each other. Eve">Listen from here</button></div></div><div class="passage" id="content-hands"><p class="prose">I used to think the man who worked there did everything by hand. Then one afternoon I saw him at a laptop, watching a video about how to fix a chair.</p><div class="passage-actions" hidden><button data-seek="30008" aria-label="Seek: I used to think the man who worked there did everything by hand. Then on">Seek</button><button data-seek="30008" data-play aria-label="Listen from here: I used to think the man who worked there did everything by hand. Then on">Listen from here</button></div></div><div class="passage" id="content-laugh"><p class="prose">I laughed, and so did he.</p><div class="passage-actions" hidden><button data-seek="39254" aria-label="Seek: I laughed, and so did he.">Seek</button><button data-seek="39254" data-play aria-label="Listen from here: I laughed, and so did he.">Listen from here</button></div></div></section><section id="content-margin" tabindex="-1"><header><h2>A little room in the day</h2><button hidden data-seek="41404" aria-label="Seek to section: A little room in the day">Seek to section</button></header><div class="passage" id="content-lesson"><p class="prose">I could tell you that walking the long way makes me more observant. The truth is, most days I get home and have no idea what I saw.</p><div class="passage-actions" hidden><button data-seek="41404" aria-label="Seek: I could tell you that walking the long way makes me more observant. The ">Seek</button><button data-seek="41404" data-play aria-label="Listen from here: I could tell you that walking the long way makes me more observant. The ">Listen from here</button></div></div><div class="passage" id="content-spare"><p class="prose">What I like is having a piece of the day that nobody expects me to use well. For nine minutes, even the map thinks I’m going the wrong way.</p><div class="passage-actions" hidden><button data-seek="49946" aria-label="Seek: What I like is having a piece of the day that nobody expects me to use w">Seek</button><button data-seek="49946" data-play aria-label="Listen from here: What I like is having a piece of the day that nobody expects me to use w">Listen from here</button></div></div></section></main>
+		</div>
+		<script type="application/json" id="timeline">
+			{"tracks": [{"id": "walking", "src": "media/walking.m4a", "start_ms": 0, "duration_ms": 58561, "measured_by": "ffprobe-format", "sha256": "affd17bcda06f8bea7138fe990413785f166d6bbdb590a01d5daaf6dac6b5c14"}], "cues": [["map", 0, 8136], ["extra", 8136, 18500], ["chairs", 18500, 30008], ["hands", 30008, 39254], ["laugh", 39254, 41404], ["lesson", 41404, 49946], ["spare", 49946, 58561]], "duration": 58561, "key": "7158aeb899adf405ed1dbfce5a2c65e4b19cd3fa3ef767314a46edd954fdc2b3"}
+		</script>
+	<button id="restartOrigin" hidden style="display:none" data-play data-seek="0">Replay</button>
+</body>
+</html>

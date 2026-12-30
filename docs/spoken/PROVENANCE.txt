@@ -1,0 +1,3 @@
+Original Perch illustrations and reader from the Spoken skill, distributed with sample/LICENSE.
+Source and attribution: https://github.com/squid-quarters/agent-skills/blob/main/skills/spoken/PROVENANCE.md
+The synthetic voice model is not included.

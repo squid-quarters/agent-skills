@@ -1,0 +1,1025 @@
+<!doctype html>
+<!-- Template notice. Preserve when adapting this file.
+MIT License
+
+Copyright (c) 2026 Dois Koh
+Copyright (c) 2026 Squid Quarters
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- The title is a short name for the browser tab, two to four words. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; base-uri 'none'; form-action 'none'">
+<title>The island crossing</title>
+<style>
+/* ---------------------------------------------------------------------------
+   One topic ink on a quiet page. Set --accent for the topic and keep the rest.
+   Compose each slide from the blocks below and in references/layout.md.
+   Every sample <section> below carries data-sample: write your own sections
+   without it. The render check fails while any data-sample remains.
+   --------------------------------------------------------------------------- */
+:root {
+  --accent: #a23f27;
+
+  color-scheme: light dark;
+  --paper: light-dark(#faf9f5, #121519);
+  --paper-2: light-dark(#efeee9, #20242b);
+  --card: light-dark(#ffffff, #1a1e25);
+  --ink: light-dark(#171c24, #f6f4ed);
+  --ink-2: light-dark(#434b56, #c1c7cf);
+  --line: color-mix(in srgb, var(--ink) 21%, transparent);
+  --accent-ink: #ffffff;
+  --accent-text: light-dark(var(--accent), oklch(from var(--accent) .81 .1 h));
+  --accent-soft: color-mix(in oklab, var(--accent-text) 10%, var(--paper));
+  --coral-text: light-dark(#a43218, #ffa28b);
+  --coral-soft: color-mix(in srgb, var(--coral-text) 11%, var(--paper));
+  --good: light-dark(#156244, #91d5af);
+  /* Fonts that come with the reader's device: a report never fetches one. */
+  --display: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, 'Times New Roman', serif;
+  --body: system-ui, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; scrollbar-color: var(--accent-text) var(--paper-2); }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 1.0625rem/1.55 var(--body); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+::selection { background: var(--accent); color: var(--accent-ink); }
+a { color: var(--accent-text); text-underline-offset: .18em; text-decoration-thickness: 1px; }
+:focus-visible, .choose:has(:focus-visible) { outline: 3px solid var(--accent-text); outline-offset: 4px; border-radius: 4px; }
+.choose input:focus-visible, main:focus { outline: none; }
+/* A break inside a command or a path must never add a hyphen that is not part of it. */
+code, pre, .ref { font: .88em var(--mono); hyphens: manual; -webkit-hyphens: manual; }
+pre { margin: 0; white-space: pre-wrap; }
+[hidden] { display: none !important; }
+
+/* slides. --bg is the slide's own background: a diagram's label masks take it. */
+.slide { --bg: var(--paper); min-height: 100svh; padding: clamp(4.5rem, 7vw, 6rem) clamp(16px, 5vw, 72px) clamp(3rem, 6vw, 5rem); display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; border-bottom: 1px solid var(--line); background: var(--bg); }
+.wrap { width: 100%; max-width: 1080px; margin: auto; }
+.wrap > * + *, .split > div > * + * { margin-top: clamp(1rem, 2.4vw, 1.8rem); }
+h1, h2 { margin: 0; font: 500 clamp(1.9rem, 3.5vw, 3rem)/1.12 var(--display); letter-spacing: -.026em; max-width: 36ch; text-wrap: balance; }
+h1 { font-size: clamp(2.5rem, 4.7vw, 4.3rem); max-width: 24ch; }
+h1 span, h2 em { color: var(--accent-text); font-style: italic; }
+p { margin: 0; }
+blockquote { margin: 0; max-width: 72ch; padding: 1rem 1.25rem; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
+blockquote > * + * { margin-top: .75rem; }
+
+/* The one paragraph: a first-line indent, justified, with its last line left natural.
+   Option costs, sources, table cells, samples and quotations keep their own setting. */
+.slide p:not(.costs, :is(figure, blockquote, table, li) *) { max-width: 61ch; font-size: clamp(1.0625rem, 1.5vw, 1.25rem); line-height: 1.6; color: var(--ink-2); text-align: justify; text-align-last: start; text-indent: 1.4em; hyphens: auto; -webkit-hyphens: auto; hyphenate-limit-chars: 7 3 3; text-wrap: pretty; }
+/* A path cannot break, so a justified line before it would stretch. */
+.slide p:not(.costs, :is(figure, blockquote, table, li) *):has(code, .ref) { text-align: start; }
+
+/* the explanation beside a tall figure; they stack on a narrow screen */
+.split, .pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 430px); align-items: center; gap: 2rem clamp(2rem, 6vw, 6rem); }
+/* before and after: two tall diagrams of the same parts, side by side */
+.pair { grid-template-columns: repeat(2, minmax(0, 430px)); justify-content: space-between; }
+
+/* slide backgrounds: plain paper by default; use the others for rhythm */
+.s-answer { --bg: color-mix(in srgb, var(--accent-text) 4%, var(--paper)); }
+.s-answer .wrap:not(.split) { max-width: 920px; }
+.s-answer .wrap:not(.split) h1 { font-size: clamp(2.5rem, 6vw, 5rem); }
+.s-tint { --bg: var(--paper-2); }
+.s-ink { --bg: var(--accent-soft); }
+
+/* The controls enhance a readable document with native scrolling. */
+.skip { position: fixed; z-index: 12; top: 12px; left: 12px; padding: .5rem .85rem; border-radius: 8px; background: var(--card); color: var(--ink); }
+.skip:not(:focus) { clip-path: inset(50%); width: 1px; height: 1px; padding: 0; overflow: hidden; white-space: nowrap; }
+.progress { position: fixed; z-index: 11; top: 0; left: 0; right: 0; height: 3px; background: var(--accent-text); transform-origin: left; transform: scaleX(0); }
+button { font: 600 .875rem var(--body); min-height: 44px; padding: 0 14px; border: 0; border-radius: 7px; background: transparent; color: var(--ink); cursor: pointer; }
+button:hover { background: var(--accent-soft); color: var(--accent-text); }
+.bar { position: fixed; z-index: 10; top: 12px; right: clamp(1rem, 4vw, 4rem); display: flex; gap: 2px; background: var(--paper); border: 1px solid var(--line); border-radius: 8px; }
+.bar svg { display: block; width: 16px; height: 16px; }
+.bar #theme, .bar #reply-toggle { border-left: 1px solid var(--line); border-radius: 0; }
+.bar > :last-child, .bar #theme:has(+ [hidden]) { border-radius: 0 7px 7px 0; }
+body:has(.reply:popover-open) #reply-toggle { background: var(--accent-soft); color: var(--accent-text); }
+
+/* table: write a plain <table class="table">; it stacks by itself on a phone */
+.table { width: 100%; border-collapse: collapse; font-size: clamp(1rem, 1.4vw, 1.125rem); line-height: 1.42; }
+.table th, .table td { text-align: left; padding: .95rem .85rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+.table thead th { font-size: .9rem; font-weight: 600; color: var(--ink-2); border-block: 1px solid var(--ink); }
+.table tbody th { font-weight: 650; }
+.table tbody tr:nth-child(even) { background: color-mix(in srgb, var(--ink) 3%, transparent); }
+.table .r { text-align: right; white-space: nowrap; }
+.table tr.pick > * { background: var(--accent-soft); font-weight: 700; color: var(--accent-text); }
+.plus { color: var(--good); }
+.minus { color: var(--coral-text); }
+
+/* charts: inline SVG. .bars is placed in percentages, so its text stays readable on a phone */
+figure { margin: 0; min-width: 0; }
+figcaption { margin-top: .8rem; font-size: .94rem; color: var(--ink-2); max-width: 78ch; }
+.chart svg { display: block; width: 100%; overflow: visible; }
+.chart text { font: 500 16px var(--body); fill: var(--ink); }
+.chart .measure { font: 500 50px var(--display); letter-spacing: -.03em; }
+.chart .highlight { fill: var(--accent-text); }
+.bars rect { fill: var(--ink-2); }
+.bars .track { fill: var(--line); }
+.bars .val { font-weight: 700; text-anchor: end; }
+.bars .pick rect:not(.track) { fill: var(--accent-text); }
+.bars .pick .name, .bars .pick .val { font-weight: 700; }
+.bars .warn rect:not(.track) { fill: var(--coral-text); }
+
+/* diagrams: an inline <svg class="dg" viewBox="..."> drawn with the diagram
+   rules and coloured by these classes, so it follows the accent and the light or
+   dark scheme. See references/layout.md. A tall diagram (viewBox 420 wide) sits
+   beside the text and fills a phone. A wide one (viewBox 960 wide) takes the full
+   width and scrolls sideways in its own frame on a phone, so its text keeps its size. */
+.dg-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+.dg-defs path { fill: var(--ink-2); fill: context-stroke; }  /* an arrowhead takes its line's colour */
+.diagram .frame { overflow-x: auto; }
+.diagram svg { display: block; width: 100%; height: auto; }
+.diagram.tall { width: 100%; max-width: 430px; }
+.diagram.wide svg { min-width: 800px; }
+.pair figcaption { margin: 0 0 .9rem; font-weight: 600; }
+.dg text { font-family: var(--body); font-size: 16px; fill: var(--ink); }
+.dg .name { font-size: 17px; font-weight: 700; letter-spacing: -.01em; text-anchor: middle; }
+.dg .sub { fill: var(--ink-2); text-anchor: middle; }
+.dg .lbl { font-weight: 600; fill: var(--ink-2); }
+.dg .mono { font-family: var(--mono); }
+.dg .box { fill: var(--card); stroke: var(--ink-2); stroke-width: 1.25; }
+.dg .box.pick { fill: var(--accent-soft); stroke: var(--accent-text); stroke-width: 2.25; }
+.dg .box.warn { fill: var(--coral-soft); stroke: var(--coral-text); stroke-width: 2.25; }
+.dg .box.ghost { fill: none; stroke-dasharray: 5 4; }           /* outside our control, optional, not yet tried, or gone after the change */
+.dg .zone { fill: none; stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 2 5; stroke-linecap: round; }  /* a boundary around boxes */
+.dg .edge { fill: none; stroke: var(--ink-2); stroke-width: 1.75; marker-end: url(#dg-arrow); }
+.dg .edge.plain { marker-end: none; }                            /* a line with no arrowhead */
+.dg .edge.both { marker-start: url(#dg-arrow); }
+.dg .edge.pick { stroke: var(--accent-text); stroke-width: 2.5; }
+.dg .edge.warn { stroke: var(--coral-text); stroke-width: 2.25; stroke-dasharray: 7 5; }
+.dg .edge.soft { stroke-dasharray: 5 4; }                        /* optional, occasional or a reply */
+.dg .lbl.pick { fill: var(--accent-text); }
+.dg .lbl.warn { fill: var(--coral-text); }
+.dg .mask { fill: var(--bg); }                                   /* behind a label that sits on a line */
+
+/* An optional overlay traces numbered connectors when the reader asks. The drawing under it stays complete. */
+.trace { fill: none; stroke: var(--accent-text); stroke-width: 5; stroke-linecap: round; stroke-dasharray: .18 1.2; stroke-dashoffset: .2; pointer-events: none; }
+.flow-control { display: flex; align-items: center; gap: .6rem; margin: .9rem auto 0; color: var(--accent-text); border: 1px solid var(--line); }
+.flow-control::before { content: ""; width: .7rem; height: .8rem; background: currentColor; clip-path: polygon(0 0, 100% 50%, 0 100%); }
+.flow-control[data-playing]::before { clip-path: polygon(0 0, 35% 0, 35% 100%, 65% 100%, 65% 0, 100% 0, 100% 100%, 0 100%); }
+
+/* decision block: the id comes from data-id, the letters from the order of the options */
+.decision { display: grid; gap: .9rem; counter-reset: option; }
+.decision::before { content: attr(data-id); font: .875rem var(--mono); color: var(--ink-2); }
+.option { counter-increment: option; display: grid; grid-template-columns: 2rem minmax(0, 1fr) auto; gap: .25rem .85rem; padding: 1rem 1rem .5rem; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
+.option::before { content: counter(option, upper-alpha); grid-area: 1 / 1 / 3; display: grid; place-items: center; width: 2rem; height: 2rem; font-weight: 600; border: 1px solid var(--line); border-radius: 50%; }
+.option h3 { grid-area: 1 / 2; margin: 0; font: 650 1.15rem/1.4 var(--body); }
+.option .flag { grid-area: 1 / 3; justify-self: end; color: var(--accent-text); font-size: .9rem; font-weight: 700; }
+.option .costs { grid-area: 2 / 2 / auto / -1; color: var(--ink-2); font-size: 1rem; }
+.option:has(.choose input:checked) { border-color: var(--accent-text); outline: 1px solid var(--accent-text); background: var(--accent-soft); }
+.option:has(.choose input:checked)::before { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+.choose { grid-area: 3 / 2; justify-self: start; display: inline-flex; gap: .55rem; align-items: center; min-height: 44px; font-weight: 600; cursor: pointer; }
+.choose input { accent-color: var(--accent-text); inline-size: 1.05rem; block-size: 1.05rem; margin: 0; }
+.copy-answer, .clear-choice, .reply-jump, .reply-close { padding: 0; color: var(--ink-2); text-decoration: underline; text-underline-offset: .2em; }
+.copy-answer:hover, .clear-choice:hover, .reply-jump:hover, .reply-close:hover { background: none; }
+.copy-answer { grid-area: 3 / 3; justify-self: end; }
+.option .copy-status, .option .copy-value { grid-column: 2 / -1; margin-bottom: .5rem; }
+.decision-actions { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; align-items: center; }
+.wrap > .decision-actions { margin-top: .5rem; }
+.clear-choice:disabled { opacity: .55; cursor: default; }
+.copy-answer, .copy-value, .choose { scroll-margin-block: 4rem 1rem; }
+.copy-status { font-size: .9rem; color: var(--ink-2); }
+.copy-status:empty { position: absolute; }
+.copy-value { width: 100%; min-width: 0; padding: .45rem .55rem; font: .9rem/1.6 var(--mono); color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 6px; resize: vertical; }
+
+/* the reply panel: it opens on request and collects the answers in report order */
+.reply { display: none; position: fixed; inset: 4.25rem clamp(1rem, 4vw, 4rem) auto auto; margin: 0; width: min(23rem, calc(100% - 2rem)); max-height: calc(100dvh - 5.25rem); padding: 1rem 1.25rem; border: 1px solid var(--line); border-radius: 9px; color: var(--ink); background: var(--card); box-shadow: 0 10px 30px -12px light-dark(rgb(23 28 36 / .3), rgb(0 0 0 / .7)); overflow: auto; overscroll-behavior: contain; }
+.reply:popover-open { display: block; }
+.reply-header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .25rem .75rem; }
+.reply h2 { font: 650 1.15rem var(--body); letter-spacing: normal; }
+.reply p { margin: 0 0 .7rem; font-size: .95rem; color: var(--ink-2); }
+.reply label { display: block; margin-bottom: .3rem; font-size: .9rem; font-weight: 600; }
+.reply .copy-value { display: block; }
+.copy-reply { margin-top: .7rem; color: var(--accent-ink); background: var(--accent); }
+.copy-reply:hover:not(:disabled) { color: var(--accent-ink); background: var(--accent); text-decoration: underline; }
+.copy-reply:disabled { background: var(--paper-2); color: var(--ink-2); cursor: default; }
+.reply .copy-status { display: block; margin-top: .45rem; }
+
+/* status tags: put one where the claim sits. Plain green means you observed it, so
+   anything else needs its class: inferred, unverified, call or open. */
+.tag { display: inline-block; margin-left: .25rem; font-size: .8rem; font-weight: 600; text-indent: 0; white-space: nowrap; color: var(--good); }
+.tag.inferred { color: var(--ink-2); font-style: italic; }
+.tag.unverified { color: var(--coral-text); }
+.tag.call, .tag.open { color: var(--accent-text); }
+
+/* a code (ticket, decision, finding id) after the words that say what it is: "the slow-build ticket <span class="ref">CI-204</span>" */
+.ref { color: var(--ink-2); }
+
+/* sources */
+.src { margin-bottom: 0; padding: 0; list-style: none; border-top: 1px solid var(--ink); }
+.src li { padding-block: 1rem; border-bottom: 1px solid var(--line); color: var(--ink-2); }
+.src :is(a, b) { font-weight: 600; }
+.src b { color: var(--ink); }
+
+@media (max-width: 920px) {
+  .split, .pair { grid-template-columns: minmax(0, 1fr); }
+  .diagram.tall, .split > figure { width: 100%; max-width: 430px; justify-self: center; }
+}
+@media (max-width: 700px) {
+  .table { table-layout: fixed; }
+  .table th, .table td { padding: .5rem .25rem; white-space: normal; }
+  /* Stack only a table whose cells carry their headings. */
+  .table:has(td[data-label]) {
+    display: block;
+    & thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    & tbody { display: block; }
+    & tbody tr { display: block; padding: .75rem; border-top: 1px solid var(--line); }
+    & tbody :is(th, td) { display: block; padding: .12rem 0; border: 0; }
+    & tr.pick { background: var(--accent-soft); }
+    & tr.pick > * { background: transparent; }
+    & td { text-align: left; }
+    & td[data-label]::before { content: attr(data-label) ": "; font-weight: 500; color: var(--ink-2); text-align: left; }
+    /* The script puts each value in one box, so it can sit in a column beside its heading. */
+    & td[data-label]:has(> .cell) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.55fr); gap: 1rem; }
+    & td[data-label]:has(> .cell)::before { content: attr(data-label); }
+    & .r > .cell { text-align: right; }
+  }
+  .bars text { font-size: 14.5px; }
+  .option { grid-template-columns: 2rem minmax(0, 1fr); }
+  .option .costs { grid-area: 2 / 2; }
+  .option .flag { grid-area: 3 / 2; justify-self: start; }
+  .choose { grid-area: 4 / 2; }
+  .copy-answer { grid-area: 5 / 2; justify-self: start; }
+  .option .copy-status, .option .copy-value { grid-column: 2; }
+}
+@media (max-width: 520px) {
+  .bar { position: absolute; }  /* on a phone it stays on the first slide, clear of the text */
+  .bar .nav { display: none; }
+  .bar #theme { border-left: 0; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+@media print, (prefers-reduced-motion: reduce) { .flow-control, .trace { display: none !important; } }
+@media print {
+  :root, :root[data-theme="dark"] { color-scheme: light; }
+  .slide { min-height: auto; padding-block: 1.5rem; break-after: page; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .bar, .progress, .copy-answer, .copy-status, .copy-value, .decision-actions, .choose, .reply:popover-open { display: none; }
+  .diagram .frame { overflow-x: visible; }
+  .diagram.wide svg { min-width: 0; }
+}
+</style>
+<style>
+/* The ferry sample shares the readout controls and adds its own deck plan. */
+.ferry-opening {
+  padding-block: clamp(4.75rem, 8vw, 6.25rem) clamp(2.75rem, 6vw, 4.5rem);
+}
+.ferry-opening .wrap, .ferry-decision .wrap, .ferry-sources .wrap {
+  max-width: 1080px;
+}
+.ferry-opening .ferry-layout {
+  display: grid;
+  grid-template-columns: minmax(0, .87fr) minmax(0, 1.13fr);
+  gap: clamp(1.25rem, 5.5vw, 5rem);
+  align-items: center;
+}
+.ferry-opening h1 {
+  max-width: 13ch;
+  font-size: clamp(2.7rem, 5.65vw, 5.25rem);
+  line-height: 1.025;
+  text-wrap: balance;
+}
+.ferry-opening h1 #ferry-headcount { white-space: nowrap; }
+.ferry-opening h1 .ferry-finding { color: inherit; font-style: normal; }
+.ferry-opening .ferry-story > * + * { margin-top: 1.15rem; }
+.ferry-opening .ferry-jump {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  min-height: 44px;
+  font-size: .95rem;
+  font-weight: 600;
+}
+.ferry-jump svg { width: .875em; height: .875em; }
+.ferry-opening .deck-plan {
+  --water: light-dark(#efede5, #20262b);
+  --hull: light-dark(#faf9f5, #171c22);
+  --hull-line: light-dark(#867e70, #8b939a);
+  --wake: light-dark(#bab2a4, #626c75);
+  --pencil: light-dark(#958d7d, #8b939a);
+  min-width: 0;
+}
+.deck-plan .manifest {
+  border-block: 1px solid var(--line);
+}
+.deck-plan .manifest-header {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .125rem 1rem;
+  align-items: baseline;
+  padding: .65rem 0 .6rem;
+  font-size: .86rem;
+  color: var(--ink-2);
+}
+.deck-plan .manifest-header b {
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: 1.15rem;
+  font-weight: 500;
+}
+.deck-plan .decks {
+  background: var(--water);
+  margin: 0;
+  padding: .85rem clamp(.75rem, 2.25vw, 1.6rem) .75rem;
+  list-style: none;
+}
+.deck-plan .decks li + li {
+  margin-top: .5rem;
+  border-top: 1px solid var(--line);
+  padding-top: .65rem;
+}
+.deck-plan .boat-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: .375rem .875rem;
+  flex-wrap: wrap;
+  font-size: .82rem;
+}
+.deck-plan .boat-label b { font-weight: 650; }
+.deck-plan .boat-load { color: var(--ink-2); }
+.deck-plan .boat-diagram {
+  display: block;
+  margin: .1rem 0;
+  width: 100%;
+}
+.deck-plan .water-lines {
+  fill: none;
+  stroke: var(--wake);
+  stroke-width: .65;
+}
+.deck-plan .hull {
+  fill: var(--hull);
+  stroke: var(--hull-line);
+  stroke-width: 1;
+}
+.deck-plan .hull-detail {
+  fill: none;
+  stroke: var(--hull-line);
+  stroke-width: .7;
+}
+.deck-plan .seat {
+  fill: none;
+  stroke: var(--pencil);
+  stroke-width: 1;
+}
+.deck-plan .seat.occupied {
+  fill: var(--accent-text);
+  stroke: var(--accent-text);
+}
+.deck-plan [data-reserved="false"] .hull { stroke-dasharray: 2.5 2.5; }
+.deck-plan .legend {
+  font-size: .8rem;
+  color: var(--ink-2);
+  margin: .5rem 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: .125rem .9rem;
+}
+.deck-plan .legend span { display: inline-flex; align-items: center; gap: .375rem; }
+.deck-plan .legend span::before {
+  content: '';
+  display: inline-block;
+  width: .65rem;
+  height: .65rem;
+  border-radius: .15rem;
+  border: 1px solid var(--pencil);
+}
+.deck-plan .legend .taken::before {
+  background: var(--accent-text);
+  border-color: var(--accent-text);
+}
+.deck-plan .guest-control {
+  padding-block: .9rem .8rem;
+  margin-top: .65rem;
+  border-block: 1px solid var(--line);
+}
+.deck-plan .guest-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: .9rem;
+  align-items: baseline;
+  font-weight: 650;
+}
+.deck-plan .guest-count {
+  color: var(--accent-text);
+  font: 400 1.6rem/1 var(--display);
+}
+.deck-plan input[type="range"] {
+  appearance: none;
+  display: block;
+  margin: .1rem 0 0;
+  padding: 0;
+  width: 100%;
+  height: 44px;
+  background: transparent;
+  cursor: pointer;
+  accent-color: var(--accent-text);
+}
+.deck-plan input[type="range"]:focus-visible { outline-offset: -4px; }
+.deck-plan input::-webkit-slider-runnable-track {
+  height: 2px;
+  background: var(--pencil);
+}
+.deck-plan input::-moz-range-track {
+  height: 2px;
+  background: var(--pencil);
+}
+.deck-plan input::-webkit-slider-thumb {
+  appearance: none;
+  height: 19px;
+  width: 19px;
+  margin-top: -8.5px;
+  border: 2px solid var(--paper);
+  border-radius: 50%;
+  background: var(--accent-text);
+  box-shadow: 0 0 0 1px var(--accent-text);
+}
+.deck-plan input::-moz-range-thumb {
+  height: 15px;
+  width: 15px;
+  border: 2px solid var(--paper);
+  border-radius: 50%;
+  background: var(--accent-text);
+  box-shadow: 0 0 0 1px var(--accent-text);
+}
+.deck-plan .scale {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  margin: -.225rem 9.5px 0;
+  font-size: .78rem;
+  color: var(--ink-2);
+}
+.deck-plan .threshold { position: absolute; left: 42.6471%; transform: translateX(-50%); }
+.deck-plan .threshold::before {
+  content: '';
+  display: block;
+  position: absolute;
+  left: 50%;
+  top: -.55rem;
+  height: .4rem;
+  border-left: 1px solid var(--pencil);
+}
+.deck-plan .total {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: .4rem 1rem;
+  padding-top: .65rem;
+  color: var(--ink);
+  font-size: .925rem;
+  font-weight: 600;
+  margin: 0;
+}
+.deck-plan .total strong {
+  font: 400 clamp(1.85rem, 3vw, 2.5rem)/1 var(--display);
+  color: var(--accent-text);
+  white-space: nowrap;
+}
+.deck-plan figcaption { margin: .5rem 0 0; font-size: .85rem; }
+.ferry-decision h2 { max-width: 24ch; }
+@media screen and (min-width: 980px) {
+  .ferry-decision { padding-block: 4.5rem 2rem; }
+}
+.ferry-decision .option { border-radius: 0; }
+.ferry-decision .option.rec { border-color: color-mix(in srgb, var(--accent-text) 60%, var(--line)); }
+.ferry-decision .option h3 { font: 500 1.35rem/1.3 var(--display); }
+.ferry-decision .decision, .ferry-sources .src { max-width: 800px; }
+.ferry-decision .decision::before { content: none; }
+.ferry-sources .src li { font-size: .975rem; }
+@media (max-width: 720px) {
+  .ferry-opening .ferry-layout { grid-template-columns: minmax(0, 1fr); gap: 1.4rem; }
+  .ferry-opening h1 { font-size: clamp(2.55rem, 8.5vw, 4.5rem); max-width: 15ch; }
+  .ferry-opening .ferry-story > * + * { margin-top: .75rem; }
+  .ferry-opening .ferry-story .ferry-jump { margin-top: .35rem; }
+}
+@media print {
+  .deck-plan .guest-control, .ferry-opening .ferry-jump { display: none; }
+}
+</style>
+</head>
+<body>
+
+<a href="#report" class="skip">Skip to report</a>
+<div class="progress" aria-hidden="true"></div>
+<div class="bar" role="group" aria-label="Readout controls" hidden>
+  <button class="nav" id="prev" type="button" aria-label="Previous slide"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg></button>
+  <button class="nav" id="next" type="button" aria-label="Next slide"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg></button>
+  <button id="theme" type="button" aria-label="Switch between light and dark">Light / dark</button>
+  <button id="reply-toggle" type="button" popovertarget="reply" hidden>Reply</button>
+</div>
+
+<!-- The arrowhead every diagram shares. Keep it. -->
+<svg class="dg-defs" aria-hidden="true" focusable="false"><defs>
+  <marker id="dg-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z"/></marker>
+</defs></svg>
+
+<main id="report" tabindex="-1" data-report-id="island-ferry">
+<section class="slide s-answer ferry-opening" id="crossing" aria-labelledby="crossing-title">
+  <div class="wrap split ferry-layout">
+    <div class="ferry-story">
+      <h1 id="crossing-title"><span class="ferry-finding" id="ferry-finding">One boat is enough for</span> <span id="ferry-headcount">36 guests.</span></h1>
+      <p class="say">Each boat has 40 seats and costs $240. Change the guest count to see when you need a second boat.</p>
+      <a class="ferry-jump" href="#D1">See the reservation choice <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M8 2v11m-4-4 4 4 4-4"/></svg></a>
+    </div>
+    <figure class="deck-plan" aria-label="Ferry seating and cost">
+      <div class="manifest" data-exact>
+        <div class="manifest-header"><b>Fictional crossing</b><span>40 places per boat</span></div>
+        <ol class="decks" aria-label="Boat seating">
+
+        <li data-boat data-reserved="true">
+          <div class="boat-label"><b>Boat 1</b><span class="boat-load">36 of 40 places filled</span></div>
+          <svg class="boat-diagram" viewBox="0 0 410 86" aria-hidden="true" focusable="false">
+            <path class="water-lines" d="M1 21H38M14 26H56M4 38H35M5 49H44M19 60H49M0 65H34M368 11h26m-24 6h37m-39 53h21m-17 5h35"/>
+            <path class="hull" d="M69 6h259c28 0 47 13 65 37-18 24-37 37-65 37H69c-11 0-20-7-20-18V24c0-11 9-18 20-18Z"/>
+            <path class="hull-detail" d="M77 6v74m251-74v74m16-55c13 3 23 9 34 18-11 9-21 15-34 18V25ZM55 43h14"/>
+          <rect class="seat occupied" x="91" y="16" width="12" height="8" rx="1.7"/>
+          <rect class="seat occupied" x="114" y="16" width="12" height="8" rx="1.7"/>
+          <rect class="seat occupied" x="137" y="16" width="12" height="8" rx="1.7"/>
+          <rect class="seat occupied" x="160" y="16" width="12" height="8" rx="1.7"/>
+          <rect class="seat occupied" x="183" y="16" width="12" height="8" rx="1.7"/>
+          <rect class="seat occupied" x="206" y="16" width="12" height="8" rx="1.7"/>
+          <rect class="seat occupied" x="229" y="16" width="12" height="8" rx="1.7"/>
+          <rect class="seat occupied" x="252" y="16" width="12" height="8" rx="1.7"/>
+          <rect class="seat occupied" x="275" y="16" width="12" height="8" rx="1.7"/>
+          <rect class="seat occupied" x="298" y="16" width="12" height="8" rx="1.7"/>
+          <rect class="seat occupied" x="91" y="30" width="12" height="8" rx="1.7"/>
+          <rect class="seat occupied" x="114" y="30" width="12" height="8" rx="1.7"/>
+          <rect class="seat occupied" x="137" y="30" width="12" height="8" rx="1.7"/>
+          <rect class="seat occupied" x="160" y="30" width="12" height="8" rx="1.7"/>
+          <rect class="seat occupied" x="183" y="30" width="12" height="8" rx="1.7"/>
+          <rect class="seat occupied" x="206" y="30" width="12" height="8" rx="1.7"/>
+          <rect class="seat occupied" x="229" y="30" width="12" height="8" rx="1.7"/>
+          <rect class="seat occupied" x="252" y="30" width="12" height="8" rx="1.7"/>
+          <rect class="seat occupied" x="275" y="30" width="12" height="8" rx="1.7"/>
+          <rect class="seat occupied" x="298" y="30" width="12" height="8" rx="1.7"/>
+          <rect class="seat occupied" x="91" y="44" width="12" height="8" rx="1.7"/>
+          <rect class="seat occupied" x="114" y="44" width="12" height="8" rx="1.7"/>
+          <rect class="seat occupied" x="137" y="44" width="12" height="8" rx="1.7"/>
+          <rect class="seat occupied" x="160" y="44" width="12" height="8" rx="1.7"/>
+          <rect class="seat occupied" x="183" y="44" width="12" height="8" rx="1.7"/>
+          <rect class="seat occupied" x="206" y="44" width="12" height="8" rx="1.7"/>
+          <rect class="seat occupied" x="229" y="44" width="12" height="8" rx="1.7"/>
+          <rect class="seat occupied" x="252" y="44" width="12" height="8" rx="1.7"/>
+          <rect class="seat occupied" x="275" y="44" width="12" height="8" rx="1.7"/>
+          <rect class="seat occupied" x="298" y="44" width="12" height="8" rx="1.7"/>
+          <rect class="seat occupied" x="91" y="58" width="12" height="8" rx="1.7"/>
+          <rect class="seat occupied" x="114" y="58" width="12" height="8" rx="1.7"/>
+          <rect class="seat occupied" x="137" y="58" width="12" height="8" rx="1.7"/>
+          <rect class="seat occupied" x="160" y="58" width="12" height="8" rx="1.7"/>
+          <rect class="seat occupied" x="183" y="58" width="12" height="8" rx="1.7"/>
+          <rect class="seat occupied" x="206" y="58" width="12" height="8" rx="1.7"/>
+          <rect class="seat" x="229" y="58" width="12" height="8" rx="1.7"/>
+          <rect class="seat" x="252" y="58" width="12" height="8" rx="1.7"/>
+          <rect class="seat" x="275" y="58" width="12" height="8" rx="1.7"/>
+          <rect class="seat" x="298" y="58" width="12" height="8" rx="1.7"/>
+          </svg>
+        </li>
+        <li data-boat data-reserved="false">
+          <div class="boat-label"><b>Boat 2</b><span class="boat-load">Unbooked</span></div>
+          <svg class="boat-diagram" viewBox="0 0 410 86" aria-hidden="true" focusable="false">
+            <path class="water-lines" d="M1 21H38M14 26H56M4 38H35M5 49H44M19 60H49M0 65H34M368 11h26m-24 6h37m-39 53h21m-17 5h35"/>
+            <path class="hull" d="M69 6h259c28 0 47 13 65 37-18 24-37 37-65 37H69c-11 0-20-7-20-18V24c0-11 9-18 20-18Z"/>
+            <path class="hull-detail" d="M77 6v74m251-74v74m16-55c13 3 23 9 34 18-11 9-21 15-34 18V25ZM55 43h14"/>
+          <rect class="seat" x="91" y="16" width="12" height="8" rx="1.7"/>
+          <rect class="seat" x="114" y="16" width="12" height="8" rx="1.7"/>
+          <rect class="seat" x="137" y="16" width="12" height="8" rx="1.7"/>
+          <rect class="seat" x="160" y="16" width="12" height="8" rx="1.7"/>
+          <rect class="seat" x="183" y="16" width="12" height="8" rx="1.7"/>
+          <rect class="seat" x="206" y="16" width="12" height="8" rx="1.7"/>
+          <rect class="seat" x="229" y="16" width="12" height="8" rx="1.7"/>
+          <rect class="seat" x="252" y="16" width="12" height="8" rx="1.7"/>
+          <rect class="seat" x="275" y="16" width="12" height="8" rx="1.7"/>
+          <rect class="seat" x="298" y="16" width="12" height="8" rx="1.7"/>
+          <rect class="seat" x="91" y="30" width="12" height="8" rx="1.7"/>
+          <rect class="seat" x="114" y="30" width="12" height="8" rx="1.7"/>
+          <rect class="seat" x="137" y="30" width="12" height="8" rx="1.7"/>
+          <rect class="seat" x="160" y="30" width="12" height="8" rx="1.7"/>
+          <rect class="seat" x="183" y="30" width="12" height="8" rx="1.7"/>
+          <rect class="seat" x="206" y="30" width="12" height="8" rx="1.7"/>
+          <rect class="seat" x="229" y="30" width="12" height="8" rx="1.7"/>
+          <rect class="seat" x="252" y="30" width="12" height="8" rx="1.7"/>
+          <rect class="seat" x="275" y="30" width="12" height="8" rx="1.7"/>
+          <rect class="seat" x="298" y="30" width="12" height="8" rx="1.7"/>
+          <rect class="seat" x="91" y="44" width="12" height="8" rx="1.7"/>
+          <rect class="seat" x="114" y="44" width="12" height="8" rx="1.7"/>
+          <rect class="seat" x="137" y="44" width="12" height="8" rx="1.7"/>
+          <rect class="seat" x="160" y="44" width="12" height="8" rx="1.7"/>
+          <rect class="seat" x="183" y="44" width="12" height="8" rx="1.7"/>
+          <rect class="seat" x="206" y="44" width="12" height="8" rx="1.7"/>
+          <rect class="seat" x="229" y="44" width="12" height="8" rx="1.7"/>
+          <rect class="seat" x="252" y="44" width="12" height="8" rx="1.7"/>
+          <rect class="seat" x="275" y="44" width="12" height="8" rx="1.7"/>
+          <rect class="seat" x="298" y="44" width="12" height="8" rx="1.7"/>
+          <rect class="seat" x="91" y="58" width="12" height="8" rx="1.7"/>
+          <rect class="seat" x="114" y="58" width="12" height="8" rx="1.7"/>
+          <rect class="seat" x="137" y="58" width="12" height="8" rx="1.7"/>
+          <rect class="seat" x="160" y="58" width="12" height="8" rx="1.7"/>
+          <rect class="seat" x="183" y="58" width="12" height="8" rx="1.7"/>
+          <rect class="seat" x="206" y="58" width="12" height="8" rx="1.7"/>
+          <rect class="seat" x="229" y="58" width="12" height="8" rx="1.7"/>
+          <rect class="seat" x="252" y="58" width="12" height="8" rx="1.7"/>
+          <rect class="seat" x="275" y="58" width="12" height="8" rx="1.7"/>
+          <rect class="seat" x="298" y="58" width="12" height="8" rx="1.7"/>
+          </svg>
+        </li>
+        </ol>
+      </div>
+      <div class="legend" aria-hidden="true"><span class="taken">Guest</span><span>Empty place</span></div>
+      <div class="guest-control" hidden>
+        <label class="guest-label" for="guest-input">Guests crossing <span class="guest-count" aria-hidden="true">36</span></label>
+        <input type="range" id="guest-input" min="12" max="80" value="36" step="1" aria-describedby="ferry-threshold">
+        <div class="scale" aria-hidden="true"><span>12</span><span class="threshold">41 · Second boat</span><span>80</span></div>
+      </div>
+      <output class="total" for="guest-input" aria-live="polite" aria-atomic="true"><span>One boat · 4 places free</span><strong>$240</strong></output>
+      <figcaption id="ferry-threshold">At 41 guests, the second boat brings the total to $480.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="slide s-tint ferry-decision" id="D1" aria-labelledby="reservation-title">
+  <div class="wrap">
+    <h2 id="reservation-title">Should we reserve a ferry for the island crossing?</h2>
+    <p class="say">For 36 guests, reserve one boat. That leaves four spare places.</p>
+    <div class="decision" data-id="D1">
+      <div class="option rec">
+        <span class="flag">Recommended</span>
+        <h3>Reserve one boat</h3>
+        <p class="costs">$240 secures up to 40 places for this crossing.</p>
+      </div>
+      <div class="option">
+        <h3>Reserve two boats</h3>
+        <p class="costs">$480 secures up to 80 places for this crossing.</p>
+      </div>
+      <div class="option">
+        <h3>Wait for the final headcount</h3>
+        <p class="costs">Pay nothing today. The departure stays unreserved.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="slide ferry-sources" id="assumptions" aria-labelledby="assumptions-title">
+  <div class="wrap">
+    <h2 id="assumptions-title">What the crossing estimate assumes</h2>
+    <ul class="src">
+      <li><b>Guest list</b> · The starting estimate is 36 guests.</li>
+      <li><b>Ferry terms</b> · Each boat carries up to 40 guests. The flat rate is $240 per boat for the crossing.</li>
+      <li><b>Fictional example</b> · The guest list, capacity and rates were made up for this readout.</li>
+    </ul>
+  </div>
+</section>
+</main>
+<aside class="reply" id="reply" popover="auto" role="dialog" aria-labelledby="reply-title">
+  <div class="reply-header">
+    <h2 id="reply-title">Your reply</h2>
+    <button class="reply-close" type="button" popovertarget="reply" popovertargetaction="hide" autofocus>Close</button>
+  </div>
+  <p id="reply-progress" role="status">Choose an option on a decision slide to start your reply.</p>
+  <p id="reply-guests">Add the guest count alongside your reply.</p>
+  <label for="reply-text">Reply text</label>
+  <textarea class="copy-value" id="reply-text" rows="4" readonly></textarea>
+  <button class="copy-reply" type="button" disabled>Copy reply</button>
+  <span class="copy-status" role="status"></span>
+</aside>
+
+<script>
+(function () {
+  var root = document.documentElement;
+  document.querySelector('.bar').hidden = false;
+  var reduced = matchMedia('(prefers-reduced-motion: reduce)');
+
+  // Light and dark: follow the system until the reader chooses.
+  try { var saved = localStorage.getItem('readout-theme'); if (saved === 'light' || saved === 'dark') root.setAttribute('data-theme', saved); } catch (e) {}
+  document.getElementById('theme').addEventListener('click', function () {
+    var now = root.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    var next = now === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('readout-theme', next); } catch (e) {}
+  });
+
+  // Tables: copy each column heading onto its cells, for the stacked phone layout.
+  Array.prototype.forEach.call(document.querySelectorAll('table.table'), function (table) {
+    var heads = Array.prototype.map.call(table.querySelectorAll('thead th'), function (th) { return th.textContent.trim(); });
+    Array.prototype.forEach.call(table.querySelectorAll('tbody tr'), function (tr) {
+      Array.prototype.forEach.call(tr.children, function (cell, i) {
+        if (cell.tagName !== 'TD' || !heads[i]) return;
+        cell.setAttribute('data-label', heads[i]);
+        // Keep the whole value in one box, so mixed text and links stay beside the heading.
+        var value = document.createElement('div');
+        value.className = 'cell';
+        while (cell.firstChild) value.appendChild(cell.firstChild);
+        cell.appendChild(value);
+      });
+    });
+  });
+
+  // Slides: left/right and PageUp/PageDown move one slide. A slide taller than
+  // the window is paged through first, so nothing on it is skipped.
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var aim = null, settle;  // where a smooth scroll is heading, so a second quick press starts from there
+  function here() { return aim === null ? window.scrollY : aim; }
+  function current() {
+    var mid = here() + window.innerHeight / 2, at = 0;
+    slides.forEach(function (s, i) { if (s.offsetTop <= mid) at = i; });
+    return at;
+  }
+  function scrollTo(y) {
+    if (!reduced.matches) { aim = y; clearTimeout(settle); settle = setTimeout(function () { aim = null; }, 900); }
+    window.scrollTo({ top: y, behavior: reduced.matches ? 'auto' : 'smooth' });
+  }
+  window.addEventListener('scrollend', function () { aim = null; });
+  window.addEventListener('wheel', function () { aim = null; }, { passive: true });
+  window.addEventListener('touchstart', function () { aim = null; }, { passive: true });
+  function step(dir) {
+    var i = current(), s = slides[i], top = here(), h = window.innerHeight;
+    if (!s) return;
+    if (dir > 0) {
+      if (s.offsetTop + s.offsetHeight > top + h + 8) scrollTo(Math.min(top + h * 0.9, s.offsetTop + s.offsetHeight - h));
+      else if (i < slides.length - 1) scrollTo(slides[i + 1].offsetTop);
+    } else {
+      if (s.offsetTop < top - 8) scrollTo(Math.max(top - h * 0.9, s.offsetTop));
+      else if (i > 0) scrollTo(Math.max(slides[i - 1].offsetTop, slides[i - 1].offsetTop + slides[i - 1].offsetHeight - h));
+    }
+  }
+  document.getElementById('prev').addEventListener('click', function () { step(-1); });
+  document.getElementById('next').addEventListener('click', function () { step(1); });
+  document.addEventListener('keydown', function (e) {
+    if (e.defaultPrevented) return;  // a control on the slide has used this key
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    if (e.target.closest && e.target.closest('input, textarea, select, [contenteditable], .diagram .frame, .reply')) return;
+    if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); step(1); }
+    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); step(-1); }
+  });
+
+  // The line at the top edge shows how far through the report the reader is.
+  var progressLine = document.querySelector('.progress');
+  function updateProgress() {
+    var range = root.scrollHeight - innerHeight;
+    progressLine.style.transform = 'scaleX(' + (range > 0 ? Math.min(1, scrollY / range) : 0) + ')';
+  }
+  window.addEventListener('scroll', updateProgress, { passive: true });
+  window.addEventListener('resize', updateProgress);
+  updateProgress();
+
+  // Trace the numbered connectors of a figure when the reader asks. It adds to the
+  // drawing and never hides a label or an arrow, so the still view is complete.
+  function enableFlow(figure) {
+    var edges = Array.from(figure.querySelectorAll('.edge[data-step]'));
+    if (!edges.length || !Element.prototype.animate) return;
+    var control = document.createElement('button');
+    control.type = 'button';
+    control.className = 'flow-control';
+    figure.append(control);
+    var traces = edges.map(function (edge) {
+      var trace = edge.cloneNode(false);
+      trace.removeAttribute('id');
+      trace.setAttribute('class', 'trace');
+      trace.setAttribute('pathLength', '1');
+      trace.setAttribute('aria-hidden', 'true');
+      edge.after(trace);
+      return trace;
+    });
+    var animations = [];
+    function label(text, playing) {
+      control.textContent = text;
+      control.toggleAttribute('data-playing', !!playing);
+    }
+    function reset() {
+      animations.forEach(function (animation) { animation.cancel(); });
+      animations = [];
+      control.hidden = reduced.matches;
+      label('Play flow');
+    }
+    function pause() {
+      if (!control.hasAttribute('data-playing')) return;
+      animations.forEach(function (animation) { if (animation.playState === 'running') animation.pause(); });
+      label('Resume flow');
+    }
+    function play() {
+      if (animations.length) {
+        animations.forEach(function (animation) { if (animation.playState === 'paused') animation.play(); });
+      } else {
+        var run = animations = traces.map(function (trace) {
+          return trace.animate([{ strokeDashoffset: '.2' }, { strokeDashoffset: '-1.01' }],
+            { duration: 700, delay: (Number(trace.dataset.step) - 1) * 880 });
+        });
+        Promise.all(run.map(function (animation) { return animation.finished; })).then(function () {
+          if (animations !== run) return;
+          animations = [];
+          label('Replay flow');
+        }, function () {});  // a change of motion preference cancels the run
+      }
+      label('Pause flow', true);
+    }
+    control.addEventListener('click', function () { if (control.hasAttribute('data-playing')) pause(); else play(); });
+    reduced.addEventListener('change', reset);
+    document.addEventListener('visibilitychange', function () { if (document.hidden) pause(); });
+    reset();
+  }
+  // Add ?motion=static to the address for the still view.
+  if (new URLSearchParams(location.search).get('motion') !== 'static') {
+    document.querySelectorAll('figure[data-flow]').forEach(enableFlow);
+  }
+
+  // The answer names this report, the decision fragment and the requested option.
+  var reportId = document.getElementById('report').getAttribute('data-report-id');
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(reportId || '') || reportId.length > 32) return;
+
+  var decisions = Array.from(document.querySelectorAll('.decision[data-id]'));
+  if (!decisions.length) return;
+  var picks = new Map();
+  var reply = document.getElementById('reply');
+  var replyText = document.getElementById('reply-text');
+  var progress = document.getElementById('reply-progress');
+  var copyReply = reply.querySelector('.copy-reply');
+  var replyStatus = reply.querySelector('.copy-status');
+  var canOpenReply = typeof reply.showPopover === 'function';
+  document.getElementById('reply-toggle').hidden = !canOpenReply;
+  var replyInvoker;
+  reply.addEventListener('beforetoggle', function (event) {
+    if (event.newState === 'open') replyInvoker = event.source || document.activeElement;
+  });
+  reply.addEventListener('keydown', function (event) {
+    if (event.key !== 'Escape' || event.defaultPrevented) return;
+    // A selected fallback field can leave focus on the page after native dismissal.
+    event.preventDefault();
+    reply.hidePopover();
+    replyInvoker?.focus({preventScroll: true});
+  });
+
+  function updateReply() {
+    replyText.value = decisions.map(function (decision) { return picks.get(decision); }).filter(Boolean).join('\n');
+    copyReply.disabled = !picks.size;
+    progress.textContent = picks.size
+      ? picks.size + ' of ' + decisions.length + ' answered.'
+      : 'Choose an option on a decision slide to start your reply.';
+    replyStatus.textContent = '';
+  }
+
+  async function copyText(button, status, field, reveal) {
+    var text = field.value;
+    try {
+      await navigator.clipboard.writeText(text);
+      if (field.value !== text) return;
+      if (reveal) field.hidden = true;
+      status.textContent = 'Copied. Paste into the originating chat.';
+    } catch {
+      if (field.value !== text) return;
+      field.hidden = false;
+      status.textContent = 'Copy the text by hand, then paste it into the originating chat.';
+      if (document.activeElement === button) {
+        field.focus({preventScroll: true});
+        field.select();
+        field.scrollIntoView({block: 'nearest', behavior: 'instant'});
+      }
+    }
+  }
+
+  copyReply.addEventListener('click', function () { copyText(copyReply, replyStatus, replyText, false); });
+
+  decisions.forEach(function (decision) {
+    var id = decision.getAttribute('data-id');
+    decision.setAttribute('role', 'group');
+    decision.setAttribute('aria-label', 'Decision ' + id);
+    var actions = document.createElement('div');
+    actions.className = 'decision-actions';
+    var clear = document.createElement('button');
+    clear.type = 'button';
+    clear.className = 'clear-choice';
+    clear.textContent = 'Clear ' + id;
+    clear.disabled = true;
+    actions.append(clear);
+    if (canOpenReply) {
+      var open = document.createElement('button');
+      open.type = 'button';
+      open.className = 'reply-jump';
+      open.setAttribute('popovertarget', 'reply');
+      open.textContent = 'Review reply';
+      actions.append(open);
+    }
+    decision.after(actions);
+    clear.addEventListener('click', function () {
+      var chosen = decision.querySelector('input:checked');
+      chosen.checked = false;
+      picks.delete(decision);
+      chosen.focus();
+      clear.disabled = true;
+      updateReply();
+    });
+
+    decision.querySelectorAll(':scope > .option').forEach(function (option, index) {
+      var letter = String.fromCharCode(65 + index);
+      var answer = reportId + ' ' + id + ': ' + letter;
+      var choice = document.createElement('label');
+      choice.className = 'choose';
+      var radio = document.createElement('input');
+      radio.type = 'radio';
+      radio.name = 'readout-' + id;
+      radio.setAttribute('aria-label', 'Choose ' + letter + ': ' + option.querySelector('h3').textContent.trim());
+      choice.append(radio, 'Choose ' + letter);
+      radio.addEventListener('change', function () {
+        picks.set(decision, answer);
+        clear.disabled = false;
+        updateReply();
+      });
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'copy-answer';
+      button.textContent = 'Copy ' + id + ' answer ' + letter;
+      var status = document.createElement('span');
+      status.className = 'copy-status';
+      status.setAttribute('role', 'status');
+      var value = document.createElement('textarea');
+      value.className = 'copy-value';
+      value.rows = 2;
+      value.readOnly = true;
+      value.hidden = true;
+      value.setAttribute('aria-label', 'Answer for ' + id + ' option ' + letter);
+      value.value = answer;
+      option.append(choice, button, status, value);
+      button.addEventListener('click', function () { copyText(button, status, value, true); });
+    });
+  });
+})();
+</script>
+<script>
+(() => {
+  const opening = document.querySelector('.ferry-opening');
+  const plan = opening.querySelector('.deck-plan');
+  const guests = plan.querySelector('#guest-input');
+  const count = plan.querySelector('.guest-count');
+  const finding = opening.querySelector('#ferry-finding');
+  const headcount = opening.querySelector('#ferry-headcount');
+  const summary = plan.querySelector('.total span');
+  const price = plan.querySelector('.total strong');
+  const boats = Array.from(plan.querySelectorAll('[data-boat]'), (boat) => ({
+    boat,
+    load: boat.querySelector('.boat-load'),
+    seats: Array.from(boat.querySelectorAll('.seat'))
+  }));
+  const capacity = boats[0].seats.length;
+  const pricePerBoat = 240;
+
+  const options = document.querySelectorAll('#D1 .option');
+  const flag = document.querySelector('#D1 .flag');
+  const advice = document.querySelector('#D1 .say');
+
+  function update() {
+    const total = guests.valueAsNumber;
+    const needed = Math.ceil(total / capacity);
+    const free = needed * capacity - total;
+    const oneBoat = needed === 1;
+
+    count.textContent = total;
+    document.getElementById('reply-guests').textContent = 'Add “' + total + ' guests” alongside the copied reply.';
+    guests.setAttribute('aria-valuetext', total + ' guests');
+    finding.textContent = oneBoat ? 'One boat is enough for' : 'Two boats are needed for';
+    headcount.textContent = total + ' guests.';
+    // Keep the letters stable as the estimate changes. Only the recommendation moves.
+    const best = options[needed - 1];
+    options.forEach(option => option.classList.toggle('rec', option === best));
+    best.prepend(flag);
+    advice.textContent = 'For ' + total + ' guests, reserve ' + (oneBoat ? 'one boat' : 'two boats') +
+      '. ' + (free === 0 ? 'Every place is taken.' : 'That leaves ' + free + (free === 1 ? ' spare place.' : ' spare places.'));
+    options[0].querySelector('.costs').textContent = oneBoat ? '$240 secures up to 40 places for this crossing.'
+      : '$240 covers 40 places. ' + (total - capacity) + (total === capacity + 1 ? ' guest would stay behind.' : ' guests would stay behind.');
+
+    boats.forEach(({boat, load, seats}, index) => {
+      const filled = Math.max(0, Math.min(capacity, total - index * capacity));
+      boat.dataset.reserved = String(filled > 0);
+      load.textContent = filled ? filled + ' of ' + capacity + ' places filled' : 'Unbooked';
+      seats.forEach((seat, position) => seat.classList.toggle('occupied', position < filled));
+    });
+
+    summary.textContent = (oneBoat ? 'One boat' : 'Two boats') + ' · ' +
+      free + (free === 1 ? ' place free' : ' places free');
+    price.textContent = '$' + (needed * pricePerBoat);
+  }
+
+  guests.addEventListener('input', update);
+  update();
+  plan.querySelector('.guest-control').hidden = false;
+})();
+</script>
+</body>
+</html>

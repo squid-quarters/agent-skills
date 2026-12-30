@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "document": "d61f63825588ec665cc485226ffde9a0beddf4bee4984726aa3f3f60f4153124",
+  "method": "assembled-pcm",
+  "tracks": [
+    {
+      "id": "walking",
+      "src": "media/walking.m4a",
+      "start_ms": 0,
+      "duration_ms": 58561,
+      "measured_by": "ffprobe-format",
+      "sha256": "affd17bcda06f8bea7138fe990413785f166d6bbdb590a01d5daaf6dac6b5c14"
+    }
+  ],
+  "cues": [
+    {
+      "id": "map",
+      "track": "walking",
+      "start_ms": 0,
+      "end_ms": 8136
+    },
+    {
+      "id": "extra",
+      "track": "walking",
+      "start_ms": 8136,
+      "end_ms": 18500
+    },
+    {
+      "id": "chairs",
+      "track": "walking",
+      "start_ms": 18500,
+      "end_ms": 30008
+    },
+    {
+      "id": "hands",
+      "track": "walking",
+      "start_ms": 30008,
+      "end_ms": 39254
+    },
+    {
+      "id": "laugh",
+      "track": "walking",
+      "start_ms": 39254,
+      "end_ms": 41404
+    },
+    {
+      "id": "lesson",
+      "track": "walking",
+      "start_ms": 41404,
+      "end_ms": 49946
+    },
+    {
+      "id": "spare",
+      "track": "walking",
+      "start_ms": 49946,
+      "end_ms": 58561
+    }
+  ],
+  "missing": {}
+}
