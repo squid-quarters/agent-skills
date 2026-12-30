@@ -2,6 +2,7 @@
 import json
 from pathlib import Path
 import subprocess
+from tempfile import TemporaryDirectory
 import unittest
 from uuid import uuid4
 
@@ -21,6 +22,24 @@ class ReadoutSite(unittest.TestCase):
         result = json.loads(self.browser("eval", script, "--json"))
         self.assertTrue(result["success"], result)
         return result["data"]["result"]
+
+    def test_ferry_before_the_first_frame(self):
+        # Hold back one script at a time without racing the browser's first paint.
+        source = (SITE / "index.html").read_text().replace(
+            "<head>", f'<head><base href="{SITE.as_uri()}/">')
+        with TemporaryDirectory() as tmp:
+            for script in ("../scene.js", "boat.js"):
+                with self.subTest(missing=script):
+                    page = Path(tmp) / "index.html"
+                    page.write_text(source.replace(f'<script defer src="{script}"></script>', ""))
+                    self.browser("open", page.as_uri())
+                    self.browser("set", "viewport", "375", "812")
+                    self.assertEqual(self.evaluate("""(() => {
+                      const poster = document.querySelector('#fleet-poster');
+                      return [typeof window.sail, poster.naturalWidth > 0 && !poster.hidden,
+                              document.querySelector('#fleet').childElementCount,
+                              document.querySelector('.adjust').hidden];
+                    })()"""), ['function' if script == '../scene.js' else 'undefined', True, 0, True])
 
     def test_prose_and_controls(self):
         for path in (SITE / "index.html", SITE / "sample/index.html"):
@@ -52,6 +71,9 @@ class ReadoutSite(unittest.TestCase):
                       return errors;
                     })()"""), [])
             if path.parent == SITE:
+                self.browser("wait", "--fn", "document.querySelector('#fleet-poster').hidden", "--timeout", "5000")
+                self.assertEqual(self.evaluate("document.querySelectorAll('#fleet > g[transform]').length"), 2)
+                self.assertEqual(self.evaluate("document.querySelectorAll('#fleet .aboard').length"), 36)
                 self.assertEqual(self.evaluate("document.querySelector('#guests').value"), '36')
                 self.assertEqual(self.evaluate("document.querySelector('#motion').dataset.icon"), 'play')
                 self.evaluate("document.querySelector('#guests').focus(); true")

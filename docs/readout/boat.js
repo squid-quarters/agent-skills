@@ -83,7 +83,6 @@
   const vessels = [0,1].map(index=>{
     const group=document.createElementNS('http://www.w3.org/2000/svg','g');
     group.innerHTML=parts;
-    fleet.append(group);
     return {group, seats:[...group.querySelectorAll('.seat')]};
   });
   let scale=0, filled=-1;
@@ -101,6 +100,8 @@
       group.setAttribute('transform','translate('+x+' '+y+') scale('+size+')');
       if(i) group.style.opacity=scale;
     }
+    // Keep the poster alone until the boats have seats, positions and opacity.
+    if (filled === -1) fleet.append(...vessels.map(vessel => vessel.group));
     filled=count;
     return scale;
   };

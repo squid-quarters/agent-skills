@@ -71,6 +71,7 @@ function surface(canvas, water) {
 (() => {
   const $=s=>document.querySelector(s);
   const water=!!$('#fleet'), art=$('.illustration'), back=$('#shader');
+  if (water && !window.sail) return;
   const bird=$('#companion'), ctx=bird?.getContext('2d');
   const range=$('#guests'), audio=$('audio'), listen=$('#listen');
   const prefers=matchMedia('(prefers-reduced-motion: reduce)');
