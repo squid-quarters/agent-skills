@@ -3,6 +3,16 @@
 Use the full commit SHA with the [installation and recovery guide](README.md#install-either-skill-in-a-codex-project).
 For a ZIP install, select the named skill archive under Assets. The automatic source archives contain the whole repository.
 
+## [Readout 0.2.2](https://github.com/squid-quarters/agent-skills/releases/tag/readout-v0.2.2)
+
+Uses the verified commit [`fc4e38fe6d3ce344c3ee76062a29467ab0eedf4a`](https://github.com/squid-quarters/agent-skills/commit/fc4e38fe6d3ce344c3ee76062a29467ab0eedf4a).
+Spoken stays at 0.1.0.
+
+Before opening a report, the checker now rejects script tags that load code and links that run JavaScript. Put the report's own code in the file. Escape quoted markup, including examples in titles and text areas. See the [source check and its limits](https://github.com/squid-quarters/agent-skills/blob/fc4e38fe6d3ce344c3ee76062a29467ab0eedf4a/skills/readout/references/layout.md) and [#17](https://github.com/squid-quarters/agent-skills/issues/17).
+
+- [`skills/readout`](https://github.com/squid-quarters/agent-skills/tree/fc4e38fe6d3ce344c3ee76062a29467ab0eedf4a/skills/readout) · [`readout-v0.2.2.zip`](https://github.com/squid-quarters/agent-skills/releases/download/readout-v0.2.2/readout-v0.2.2.zip)
+- ZIP SHA-256 `4c79ad4dbcceabffa8d6229d70f6342d72abfc907ae78359233747226983b907`
+
 ## [Readout 0.2.1](https://github.com/squid-quarters/agent-skills/releases/tag/readout-v0.2.1)
 
 Uses the verified commit [`70c34c2e8df6a39b74ea7d09439a34451e9f8572`](https://github.com/squid-quarters/agent-skills/commit/70c34c2e8df6a39b74ea7d09439a34451e9f8572).
