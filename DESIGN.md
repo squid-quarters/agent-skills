@@ -12,7 +12,9 @@ Use white paper, black Archivo controls and Fraunces. The colour comes from the 
 
 ## Readout
 
-Use Newsreader, auburn italics and paper, with a dark theme for low light. A ferry carries forty people. Colour the occupied seats, keep empty seats visible, and show the second ferry as the count crosses capacity. The same input drives the quote and the diagram. Keep the guest count adjustable with a keyboard.
+The introduction should read like [the report](skills/readout/SKILL.md). Give each slide a single headline and at most one short paragraph. Set headings in Newsreader with an auburn italic accent and body text in DM Sans. Indent the first line of each paragraph by 1.4em, justify the text, hyphenate long words and leave the last line aligned to the start. Keep labels, quotes, controls and commands flush left. The offline report uses the template's device fonts.
+
+Use the report's light and dark themes, progress line and keyboard navigation. Let a reader scroll through a tall slide before advancing. Start the ferry at rest and offer playback. A ferry carries forty people. Colour the occupied seats, keep empty seats visible, and show the second ferry as the count crosses capacity. The same input drives the quote and the diagram. Keep the guest count adjustable with a keyboard.
 
 ## Movement and access
 

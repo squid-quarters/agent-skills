@@ -9,7 +9,7 @@ from hashlib import sha256
 from xml.etree import ElementTree
 
 ROOT = Path(__file__).resolve().parents[1]
-SITE = ROOT / 'site'
+SITE = ROOT / 'docs'
 
 
 class Links(HTMLParser):
@@ -32,6 +32,14 @@ class Links(HTMLParser):
 
 
 class Pages(unittest.TestCase):
+    def test_public_directory(self):
+        self.assertTrue((SITE / '.nojekyll').is_file())
+        for path in SITE.rglob('*'):
+            with self.subTest(path=path):
+                self.assertFalse(path.is_symlink())
+                self.assertFalse(path.name.startswith('.') and path != SITE / '.nojekyll')
+                self.assertNotIn(path.suffix.lower(), {'.md', '.py', '.sh'})
+
     def test_static_paths_work_below_project_prefix(self):
         pages = {path: Links(path) for path in SITE.rglob('*.html')}
         for page, parsed in pages.items():

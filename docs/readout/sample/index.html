@@ -54,7 +54,7 @@ SOFTWARE.
   --coral-soft: color-mix(in srgb, var(--coral-text) 11%, var(--paper));
   --good: light-dark(#156244, #91d5af);
   /* Fonts that come with the reader's device: a report never fetches one. */
-  --display: Georgia, 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Times New Roman', serif;
+  --display: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, 'Times New Roman', serif;
   --body: system-ui, sans-serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
@@ -294,24 +294,11 @@ figcaption { margin-top: .8rem; font-size: .94rem; color: var(--ink-2); max-widt
   max-width: 13ch;
   font-size: clamp(2.7rem, 5.65vw, 5.25rem);
   line-height: 1.025;
-  text-wrap: wrap;
+  text-wrap: balance;
 }
 .ferry-opening h1 #ferry-headcount { white-space: nowrap; }
 .ferry-opening h1 .ferry-finding { color: inherit; font-style: normal; }
 .ferry-opening .ferry-story > * + * { margin-top: 1.15rem; }
-.ferry-opening .ferry-story .ferry-disclosure {
-  display: block;
-  width: fit-content;
-  font-size: .815rem;
-  font-weight: 650;
-  color: var(--accent-text);
-}
-.ferry-opening .ferry-story p, .ferry-decision .wrap p.say {
-  max-width: 47ch;
-  text-align: start;
-  text-indent: 0;
-  hyphens: none;
-}
 .ferry-opening .ferry-jump {
   display: inline-flex;
   align-items: center;
@@ -509,7 +496,6 @@ figcaption { margin-top: .8rem; font-size: .94rem; color: var(--ink-2); max-widt
   white-space: nowrap;
 }
 .deck-plan figcaption { margin: .5rem 0 0; font-size: .85rem; }
-.ferry-decision { --bg: light-dark(#f0eee7, #1a1f26); }
 .ferry-decision h2 { max-width: 24ch; }
 @media screen and (min-width: 980px) {
   .ferry-decision { padding-block: 4.5rem 2rem; }
@@ -548,17 +534,16 @@ figcaption { margin-top: .8rem; font-size: .94rem; color: var(--ink-2); max-widt
 </defs></svg>
 
 <main id="report" tabindex="-1" data-report-id="island-ferry">
-<section class="slide ferry-opening" id="crossing" aria-labelledby="crossing-title">
-  <div class="wrap ferry-layout">
+<section class="slide s-answer ferry-opening" id="crossing" aria-labelledby="crossing-title">
+  <div class="wrap split ferry-layout">
     <div class="ferry-story">
       <h1 id="crossing-title"><span class="ferry-finding" id="ferry-finding">One boat is enough for</span> <span id="ferry-headcount">36 guests.</span></h1>
-      <span class="ferry-disclosure">Fictional example</span>
-      <p class="say">Each boat takes 40 guests across to the island for $240.</p>
+      <p class="say">Each boat has 40 seats and costs $240. Change the guest count to see when you need a second boat.</p>
       <a class="ferry-jump" href="#D1">See the reservation choice <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M8 2v11m-4-4 4 4 4-4"/></svg></a>
     </div>
     <figure class="deck-plan" aria-label="Ferry seating and cost">
       <div class="manifest" data-exact>
-        <div class="manifest-header"><b>Places on board</b><span>40 places per boat</span></div>
+        <div class="manifest-header"><b>Fictional crossing</b><span>40 places per boat</span></div>
         <ol class="decks" aria-label="Boat seating">
 
         <li data-boat data-reserved="true">
@@ -671,7 +656,7 @@ figcaption { margin-top: .8rem; font-size: .94rem; color: var(--ink-2); max-widt
   </div>
 </section>
 
-<section class="slide ferry-decision" id="D1" aria-labelledby="reservation-title">
+<section class="slide s-tint ferry-decision" id="D1" aria-labelledby="reservation-title">
   <div class="wrap">
     <h2 id="reservation-title">Should we reserve a ferry for the island crossing?</h2>
     <p class="say">For 36 guests, reserve one boat. That leaves four spare places.</p>

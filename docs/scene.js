@@ -76,7 +76,7 @@ function surface(canvas, water) {
   const prefers=matchMedia('(prefers-reduced-motion: reduce)');
   const motion=$('#motion'), progress=$('.progress'), label=$('#caption');
   const names=water ? [
-    'Start with 36 guests. One boat has room for 40.',
+    'One boat holds 40 guests. Guest 41 doubles the fare.',
     'What if five more people come?',
     'See the trade-off. The fare doubles to $480.'
   ] : [
@@ -84,7 +84,7 @@ function surface(canvas, water) {
     'Kokoro Heart turns the edited text into audio.',
     'Follow the highlighted passage and save your place.'
   ];
-  let running=!prefers.matches, elapsed=0, visible=true, last=0, frame=0;
+  let running=!water && !prefers.matches, elapsed=0, visible=true, last=0, frame=0;
   let phase=-1, species='raspberry', t=0, showingAudio=false, easing=0, size=0;
   let shader=surface(back,water);
   const excerptEnd=8.136; // First passage boundary in the essay timeline.
@@ -109,7 +109,8 @@ function surface(canvas, water) {
     motion.setAttribute('aria-label',title);
     motion.title=title;
     motion.dataset.icon=running?'pause':elapsed>=12?'replay':'play';
-    motion.hidden=false;
+    motion.hidden=water && prefers.matches;
+    progress.hidden=motion.hidden;
   }
   function setCount(count) {
     range.value=count;
@@ -148,6 +149,7 @@ function surface(canvas, water) {
     }
     if(water) {
       level=window.sail(+range.value,t,dt,still || (!running && phase!==-2));
+      $('#fleet-poster').hidden=true;
       easing=Math.max(0,easing-dt);
     } else {
       const second=showingAudio?audio.currentTime:t;
@@ -268,7 +270,14 @@ function surface(canvas, water) {
   function suspend(){ cancelAnimationFrame(frame); frame=last=0; }
   document.addEventListener('visibilitychange',()=>document.hidden?suspend():request());
   new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;visible?request():suspend()}).observe($('.explain'));
-  prefers.addEventListener('change',()=>{running=false;describe();request();});
+  prefers.addEventListener('change',()=>{
+    running=false;
+    if (water && prefers.matches && phase!==-2) {
+      elapsed=0;
+      phase=-1;
+    }
+    describe(); request();
+  });
   back.addEventListener('webglcontextlost',e=>{e.preventDefault();shader=null;});
   back.addEventListener('webglcontextrestored',()=>{shader=surface(back,water);request()});
   new ResizeObserver(measure).observe(art);
